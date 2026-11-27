@@ -1,448 +1,175 @@
+
 /* ==========================================
    VOLCANO COFFEE MENU
 ========================================== */
 
-
 const menuItems = [
-
-    /* =========================
-       BAR GARM
-    ========================= */
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "اسپرسو سینگل",
-        price: 95000
-    },
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "اسپرسو دبل",
-        price: 110000
-    },
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "آمریکانو",
-        price: 135000
-    },
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "لاته",
-        price: 170000
-    },
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "لاته طعم دار",
-        price: 190000
-    },
-
-
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "کارامل ماکیاتو",
-        price: 190000
-    },
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "موکا",
-        price: 200000
-    },
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "موکا نارگیل",
-        price: 220000
-    },
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "موکا فندقی",
-        price: 220000
-    },
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "کاپوچینو",
-        price: 170000
-    },
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "کاپوچینو طعم دار ",
-        price: 190000
-    },
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "کورتادو ",
-        price: 165000
-    },
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "شیر نساکافه ",
-        price: 180000
-    }, 
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "فرانسه ",
-        price: 150000
-    },  
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "دمی تجاری ",
-        price: 220000
-    },  
-
-    {
-        category: "hot",
-        section: "☕ قهوه",
-        name: "دمی تخصصی ",
-        price: 250000
-    },  
-
-  
-    /* =========================
-       BAR SARD
-    ========================= */
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "آیس آمریکانو",
-    price: 145000
-},
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "آیس لاته",
-    price: 180000
-},
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "آیس لاته طعم دار",
-    price: 200000
-},
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "آیس موکا",
-    price: 210000
-},
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "آیس موکا نارگیل",
-    price: 230000
-},
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "آیس موکا فندوق",
-    price: 230000
-},
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "کلد برو ",
-    price: 160000
-},
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "کلد برو شیر",
-    price: 220000
-},
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "تونیک کلد برو",
-    price: 180000
-},
-
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "هایپ کلد برو",
-    price: 250000
-},
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "دالگونا",
-    price: 180000
-},
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "کوک اسپرسو",
-    price: 180000
-},
-
-{
-    category: "cold",
-    section: "🧊 نوشیدنی سرد",
-    name: "هایپ اسپرسو",
-    price: 220000
-},
-
-    /* =========================
-       TEA
-    ========================= */
-
-    {
-        category: "tea",
-        section: "☕︎ نوشیدنی گرم",
-        name: "چای",
-        price: 95000
-    },
-
-    
-
-    {
-        category: "tea",
-        section: "☕︎ نوشیدنی گرم",
-        name: "ماسالا",
-        price: 180000
-    },
-
-    {
-        category: "tea",
-        section: "☕︎ نوشیدنی گرم",
-        name: "کرک",
-        price: 180000
-    },
-
-    {
-        category: "tea",
-        section: "☕︎ نوشیدنی گرم",
-        name: "پسته زعفران",
-        price: 190000
-    },
-
-    {
-        category: "tea",
-        section: "☕︎ نوشیدنی گرم",
-        name: "هات چاکلت",
-        price: 200000
-    },
-
-    {
-        category: "tea",
-        section: "☕︎ نوشیدنی گرم",
-        name: "هات چاکلت بادام زمینی ",
-        price: 210000
-    },
-
-    {
-        category: "tea",
-        section: "☕︎ نوشیدنی گرم",
-        name: "دمنوش",
-        price: 95000
-    },
-
-    
-
-
-
-    /* =========================
-       SHAKE
-    ========================= */
-
-    {
-        category: "shake",
-        section: "🍨 شیک",
-        name: "آفوگاتو",
-        price: 160000
-    },
-
-    {
-        category: "shake",
-        section: "🍨 شیک",
-        name: "بادوم زمینی ",
-        price: 240000
-    },
-
-    {
-        category: "shake",
-        section: "🍨 شیک",
-        name: "شیک نوتلا",
-        price: 250000
-    },
-
-    {
-        category: "shake",
-        section: "🍨 شیک",
-        name: "شیک نارگیل",
-        price: 270000
-    },
-
-    {
-        category: "shake",
-        section: "🍨 شیک",
-        name: "شیک قهوه دارچین",
-        price: 290000
-    },
-
-    {
-        category: "shake",
-        section: "🍨 شیک",
-        name: "شیک موکا",
-        price: 350000
-    },
-
-    {
-        category: "shake",
-        section: "🍨 شیک",
-        name: "شیک پسته",
-        price: 350000
-    },
-
-    /* =========================
-       DESSERT
-    ========================= */
-
-    {
-        category: "dessert",
-        section: "🍪 دسر",
-        name: "کوکی",
-        price: 100000
-    },
-
-    {
-        category: "dessert",
-        section: "🍪 دسر",
-        name: "پروتئین بار _ فیت بار",
-        price: 100000
-    },
-
-    {
-        category: "dessert",
-        section: "🍪 دسر",
-        name: "کیک شکلات",
-        price: 200000
-    },
-
-    {
-        category: "dessert",
-        section: "🍪 دسر",
-        name: "کیک موز و کارامل",
-        price: 200000
-    },
-
-    {
-        category: "dessert",
-        section: "🍪 دسر",
-        name: "کیک توت فرنگی",
-        price: 200000
-    },
-    {
-        category: "dessert",
-        section: "🍪 دسر",
-        name: "تیرامیسو",
-        price: 180000
-    },
-
-    {
-        category: "dessert",
-        section: "🍪 دسر",
-        name: "چیز کیک انبه",
-        price: 250000
-    },
-
-    {
-        category: "dessert",
-        section: "🍪 دسر",
-        name: "چیز کیک توت فرنگی ",
-        price: 250000
-    },
-
-    {
-        category: "dessert",
-        section: "🍪 دسر",
-        name: "چیز کیک شکلاتی ",
-        price: 250000
-    },
-
-    {
-        category: "dessert",
-        section: "🍪 دسر",
-        name: "کیک سه شیر ",
-        price: 210000
-    },
+    { category: "hot", section: "☕ قهوه", name: "اسپرسو سینگل", price: 95000 },
+    { category: "hot", section: "☕ قهوه", name: "اسپرسو دبل", price: 110000 },
+    { category: "hot", section: "☕ قهوه", name: "آمریکانو", price: 135000 },
+    { category: "hot", section: "☕ قهوه", name: "لاته", price: 170000 },
+    { category: "hot", section: "☕ قهوه", name: "لاته طعم دار", price: 190000 },
+    { category: "hot", section: "☕ قهوه", name: "کارامل ماکیاتو", price: 190000 },
+    { category: "hot", section: "☕ قهوه", name: "موکا", price: 200000 },
+    { category: "hot", section: "☕ قهوه", name: "موکا نارگیل", price: 220000 },
+    { category: "hot", section: "☕ قهوه", name: "موکا فندقی", price: 220000 },
+    { category: "hot", section: "☕ قهوه", name: "کاپوچینو", price: 170000 },
+    { category: "hot", section: "☕ قهوه", name: "کاپوچینو طعم دار ", price: 190000 },
+    { category: "hot", section: "☕ قهوه", name: "کورتادو ", price: 165000 },
+    { category: "hot", section: "☕ قهوه", name: "شیر نساکافه ", price: 180000 },
+    { category: "hot", section: "☕ قهوه", name: "فرانسه ", price: 150000 },
+    { category: "hot", section: "☕ قهوه", name: "دمی تجاری ", price: 220000 },
+    { category: "hot", section: "☕ قهوه", name: "دمی تخصصی ", price: 250000 },
+
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "آیس آمریکانو", price: 145000 },
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "آیس لاته", price: 180000 },
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "آیس لاته طعم دار", price: 200000 },
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "آیس موکا", price: 210000 },
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "آیس موکا نارگیل", price: 230000 },
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "آیس موکا فندوق", price: 230000 },
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "کلد برو ", price: 160000 },
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "کلد برو شیر", price: 220000 },
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "تونیک کلد برو", price: 180000 },
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "هایپ کلد برو", price: 250000 },
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "دالگونا", price: 180000 },
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "کوک اسپرسو", price: 180000 },
+    { category: "cold", section: "🧊 نوشیدنی سرد", name: "هایپ اسپرسو", price: 220000 },
+
+    { category: "tea", section: "☕︎ نوشیدنی گرم", name: "چای", price: 95000 },
+    { category: "tea", section: "☕︎ نوشیدنی گرم", name: "ماسالا", price: 180000 },
+    { category: "tea", section: "☕︎ نوشیدنی گرم", name: "کرک", price: 180000 },
+    { category: "tea", section: "☕︎ نوشیدنی گرم", name: "پسته زعفران", price: 190000 },
+    { category: "tea", section: "☕︎ نوشیدنی گرم", name: "هات چاکلت", price: 200000 },
+    { category: "tea", section: "☕︎ نوشیدنی گرم", name: "هات چاکلت بادام زمینی ", price: 210000 },
+    { category: "tea", section: "☕︎ نوشیدنی گرم", name: "دمنوش", price: 95000 },
+
+    { category: "shake", section: "🍨 شیک", name: "آفوگاتو", price: 160000 },
+    { category: "shake", section: "🍨 شیک", name: "بادوم زمینی ", price: 240000 },
+    { category: "shake", section: "🍨 شیک", name: "شیک نوتلا", price: 250000 },
+    { category: "shake", section: "🍨 شیک", name: "شیک نارگیل", price: 270000 },
+    { category: "shake", section: "🍨 شیک", name: "شیک قهوه دارچین", price: 290000 },
+    { category: "shake", section: "🍨 شیک", name: "شیک موکا", price: 350000 },
+    { category: "shake", section: "🍨 شیک", name: "شیک پسته", price: 350000 },
+
+    { category: "dessert", section: "🍪 دسر", name: "کوکی", price: 100000 },
+    { category: "dessert", section: "🍪 دسر", name: "پروتئین بار _ فیت بار", price: 100000 },
+    { category: "dessert", section: "🍪 دسر", name: "کیک شکلات", price: 200000 },
+    { category: "dessert", section: "🍪 دسر", name: "کیک موز و کارامل", price: 200000 },
+    { category: "dessert", section: "🍪 دسر", name: "کیک توت فرنگی", price: 200000 },
+    { category: "dessert", section: "🍪 دسر", name: "تیرامیسو", price: 180000 },
+    { category: "dessert", section: "🍪 دسر", name: "چیز کیک انبه", price: 250000 },
+    { category: "dessert", section: "🍪 دسر", name: "چیز کیک توت فرنگی ", price: 250000 },
+    { category: "dessert", section: "🍪 دسر", name: "چیز کیک شکلاتی ", price: 250000 },
+    { category: "dessert", section: "🍪 دسر", name: "کیک سه شیر ", price: 210000 }
 ];
 
+const API_BASE_URL = "https://volcano-coffee.onrender.com";
+const CART_STORAGE_KEY = "volcanoCart";
 
+const cartStyles = document.createElement("style");
+cartStyles.textContent = `
+.add-to-cart-btn { margin: 10px 0; padding: 9px 15px; border: 0; border-radius: 8px; cursor: pointer; background: #b66a32; color: #fff; font: inherit; }
+.cart-button { position: fixed; bottom: 20px; right: 20px; z-index: 900; padding: 13px 18px; border: 0; border-radius: 30px; background: #b66a32; color: #fff; cursor: pointer; font: inherit; box-shadow: 0 4px 18px #0005; }
+.cart-button span { display: inline-block; min-width: 22px; margin-right: 5px; padding: 2px 6px; border-radius: 20px; background: #fff; color: #222; }
+.modal { display: none; position: fixed; inset: 0; z-index: 1000; align-items: center; justify-content: center; padding: 16px; background: #000b; }
+.modal-content { position: relative; width: min(100%, 480px); max-height: 85vh; overflow-y: auto; padding: 24px; border-radius: 16px; background: #171717; color: #fff; box-shadow: 0 10px 40px #0008; }
+.modal-content > button:first-child { float: left; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 20px; }
+.modal-content input, .modal-content textarea { display: block; box-sizing: border-box; width: 100%; margin: 12px 0; padding: 12px; border: 1px solid #555; border-radius: 8px; background: #242424; color: #fff; font: inherit; }
+.modal-content textarea { min-height: 85px; resize: vertical; }
+.modal-content button:disabled { opacity: .5; cursor: not-allowed; }
+#checkoutButton, #checkoutForm button[type="submit"] { width: 100%; margin-top: 14px; padding: 12px; border: 0; border-radius: 8px; background: #b66a32; color: #fff; cursor: pointer; font: inherit; }
+.cart-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #444; }
+.cart-item-info { display: grid; gap: 6px; }
+.cart-item-controls { display: flex; align-items: center; gap: 8px; }
+.cart-item-controls button { padding: 5px 9px; border: 1px solid #777; border-radius: 6px; background: #292929; color: #fff; cursor: pointer; }
+.empty-cart { text-align: center; opacity: .8; }
+@media (max-width: 480px) { .cart-item { align-items: flex-start; flex-direction: column; } .cart-button { bottom: 12px; right: 12px; } }
+`;
+document.head.appendChild(cartStyles);
 
 /* ==========================================
    ELEMENTS
 ========================================== */
 
-const menuContainer =
-    document.getElementById("menuContainer");
+const menuContainer = document.getElementById("menuContainer");
+const noResult = document.getElementById("noResult");
+const searchInput = document.getElementById("searchInput");
+const categoryButtons = document.querySelectorAll(".category-btn");
 
+const cartButton = document.getElementById("cartButton");
+const cartCount = document.getElementById("cartCount");
+const cartModal = document.getElementById("cartModal");
+const cartItemsContainer = document.getElementById("cartItems");
+const cartTotal = document.getElementById("cartTotal");
+const closeCart = document.getElementById("closeCart");
 
-const noResult =
-    document.getElementById("noResult");
-
-
-const searchInput =
-    document.getElementById("searchInput");
-
-
-const categoryButtons =
-    document.querySelectorAll(".category-btn");
-
-
+const checkoutButton = document.getElementById("checkoutButton");
+const checkoutModal = document.getElementById("checkoutModal");
+const closeCheckout = document.getElementById("closeCheckout");
+const checkoutForm = document.getElementById("checkoutForm");
+const checkoutTotal = document.getElementById("checkoutTotal");
 
 let currentCategory = "all";
 
+let cart = [];
+
+try {
+    const savedCart = JSON.parse(
+        localStorage.getItem(CART_STORAGE_KEY) || "[]"
+    );
+
+    if (Array.isArray(savedCart)) {
+        cart = savedCart.filter(item =>
+            item &&
+            typeof item.name === "string" &&
+            Number.isInteger(item.quantity) &&
+            item.quantity > 0 &&
+            menuItems.some(product => product.name.trim() === item.name)
+        );
+    }
+} catch {
+    cart = [];
+}
 
 
 /* ==========================================
-   FORMAT PRICE
+   HELPERS
 ========================================== */
 
 function formatPrice(price) {
-
-    return price.toLocaleString("fa-IR");
-
+    return Number(price).toLocaleString("fa-IR");
 }
 
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+function saveCart() {
+    localStorage.setItem(
+        CART_STORAGE_KEY,
+        JSON.stringify(cart)
+    );
+}
+
+function getProduct(name) {
+    return menuItems.find(
+        item => item.name.trim() === name
+    );
+}
+
+function getCartTotal() {
+    return cart.reduce((total, item) => {
+        const product = getProduct(item.name);
+
+        return total + (product ? product.price * item.quantity : 0);
+    }, 0);
+}
 
 
 /* ==========================================
@@ -450,156 +177,337 @@ function formatPrice(price) {
 ========================================== */
 
 function renderMenu() {
+    const searchText = searchInput.value.trim().toLowerCase();
 
+    const filteredItems = menuItems.filter(item => {
+        const categoryMatch =
+            currentCategory === "all" ||
+            item.category === currentCategory;
 
-    const searchText =
-        searchInput.value
-            .trim()
-            .toLowerCase();
+        const searchMatch =
+            item.name.toLowerCase().includes(searchText);
 
-
-    const filteredItems =
-        menuItems.filter(item => {
-
-
-            const categoryMatch =
-
-                currentCategory === "all" ||
-
-                item.category === currentCategory;
-
-
-            const searchMatch =
-
-                item.name
-                    .toLowerCase()
-                    .includes(searchText);
-
-
-            return categoryMatch && searchMatch;
-
-        });
-
-
+        return categoryMatch && searchMatch;
+    });
 
     menuContainer.innerHTML = "";
 
-
-
-    /* اگر نتیجه‌ای نبود */
-
     if (filteredItems.length === 0) {
-
         noResult.style.display = "block";
-
         return;
-
     }
-
 
     noResult.style.display = "none";
 
-
-
-    /* =========================
-       GROUP SECTIONS
-    ========================= */
-
     const sections = {};
 
-
     filteredItems.forEach(item => {
-
-
         if (!sections[item.section]) {
-
             sections[item.section] = [];
-
         }
 
-
         sections[item.section].push(item);
-
     });
-
-
-
-    /* =========================
-       CREATE SECTIONS
-    ========================= */
 
     Object.keys(sections).forEach(sectionName => {
-
-
-        const section =
-            document.createElement("section");
-
-
-        section.className =
-            "menu-section";
-
+        const section = document.createElement("section");
+        section.className = "menu-section";
 
         section.innerHTML = `
-
             <div class="section-title">
-
-                <h2>
-                    ${sectionName}
-                </h2>
-
+                <h2>${escapeHTML(sectionName)}</h2>
                 <div class="section-line"></div>
-
             </div>
-
         `;
 
-
-
         sections[sectionName].forEach(item => {
+            const menuItem = document.createElement("div");
+            menuItem.className = "menu-item";
 
-
-            const menuItem =
-                document.createElement("div");
-
-
-            menuItem.className =
-                "menu-item";
-
+            const safeName = escapeHTML(item.name.trim());
 
             menuItem.innerHTML = `
-
-                <div class="item-name">
-
-                    ${item.name}
-
-                </div>
-
+                <div class="item-name">${safeName}</div>
 
                 <div class="price">
-
                     ${formatPrice(item.price)}
-
-                    <span class="currency">
-                        تومان
-                    </span>
-
+                    <span class="currency">تومان</span>
                 </div>
 
+                <button
+                    class="add-to-cart-btn"
+                    type="button"
+                    data-product="${safeName}">
+                    افزودن به سبد 🛒
+                </button>
             `;
 
-
             section.appendChild(menuItem);
-
         });
 
-
-
         menuContainer.appendChild(section);
-
     });
-
 }
 
+
+/* ==========================================
+   ADD TO CART
+========================================== */
+
+menuContainer.addEventListener("click", event => {
+    const button = event.target.closest(".add-to-cart-btn");
+
+    if (!button) return;
+
+    const productName = button.dataset.product;
+
+    const existingItem = cart.find(
+        item => item.name === productName
+    );
+
+    if (existingItem) {
+        existingItem.quantity++;
+    } else {
+        cart.push({
+            name: productName,
+            quantity: 1
+        });
+    }
+
+    saveCart();
+    renderCart();
+
+    button.textContent = "اضافه شد ✓";
+
+    setTimeout(() => {
+        button.textContent = "افزودن به سبد 🛒";
+    }, 900);
+});
+
+
+/* ==========================================
+   RENDER CART
+========================================== */
+
+function renderCart() {
+    const totalCount = cart.reduce(
+        (total, item) => total + item.quantity,
+        0
+    );
+
+    cartCount.textContent = totalCount.toLocaleString("fa-IR");
+
+    if (cart.length === 0) {
+        cartItemsContainer.innerHTML =
+            '<p class="empty-cart">سبد خرید شما خالی است.</p>';
+    } else {
+        cartItemsContainer.innerHTML = cart.map(item => {
+            const product = getProduct(item.name);
+
+            if (!product) return "";
+
+            return `
+                <div class="cart-item">
+                    <div class="cart-item-info">
+                        <strong>${escapeHTML(item.name)}</strong>
+                        <span>${formatPrice(product.price)} تومان</span>
+                    </div>
+
+                    <div class="cart-item-controls">
+                        <button
+                            type="button"
+                            data-action="increase"
+                            data-name="${escapeHTML(item.name)}">+</button>
+
+                        <span>${item.quantity.toLocaleString("fa-IR")}</span>
+
+                        <button
+                            type="button"
+                            data-action="decrease"
+                            data-name="${escapeHTML(item.name)}">−</button>
+
+                        <button
+                            type="button"
+                            data-action="remove"
+                            data-name="${escapeHTML(item.name)}">حذف</button>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    const total = getCartTotal();
+
+    cartTotal.textContent = formatPrice(total);
+    checkoutTotal.textContent = formatPrice(total);
+
+    checkoutButton.disabled = cart.length === 0;
+}
+
+
+/* ==========================================
+   CART CONTROLS
+========================================== */
+
+cartItemsContainer.addEventListener("click", event => {
+    const button = event.target.closest("button[data-action]");
+
+    if (!button) return;
+
+    const name = button.dataset.name;
+    const action = button.dataset.action;
+
+    const item = cart.find(product => product.name === name);
+
+    if (!item) return;
+
+    if (action === "increase") {
+        item.quantity++;
+    }
+
+    if (action === "decrease") {
+        item.quantity--;
+
+        if (item.quantity <= 0) {
+            cart = cart.filter(product => product.name !== name);
+        }
+    }
+
+    if (action === "remove") {
+        cart = cart.filter(product => product.name !== name);
+    }
+
+    saveCart();
+    renderCart();
+});
+
+
+/* ==========================================
+   MODALS
+========================================== */
+
+cartButton.addEventListener("click", () => {
+    renderCart();
+    cartModal.style.display = "flex";
+});
+
+closeCart.addEventListener("click", () => {
+    cartModal.style.display = "none";
+});
+
+closeCheckout.addEventListener("click", () => {
+    checkoutModal.style.display = "none";
+});
+
+cartModal.addEventListener("click", event => {
+    if (event.target === cartModal) {
+        cartModal.style.display = "none";
+    }
+});
+
+checkoutModal.addEventListener("click", event => {
+    if (event.target === checkoutModal) {
+        checkoutModal.style.display = "none";
+    }
+});
+
+checkoutButton.addEventListener("click", () => {
+    if (cart.length === 0) return;
+
+    renderCart();
+
+    checkoutTotal.textContent = formatPrice(getCartTotal());
+
+    cartModal.style.display = "none";
+    checkoutModal.style.display = "flex";
+});
+
+
+/* ==========================================
+   SUBMIT ORDER TO BACKEND
+========================================== */
+
+checkoutForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (cart.length === 0) {
+        alert("سبد خرید شما خالی است.");
+        return;
+    }
+
+    const customerName =
+        document.getElementById("customerName").value.trim();
+
+    const customerPhone =
+        document.getElementById("customerPhone").value.trim();
+
+    const customerNote =
+        document.getElementById("customerNote").value.trim();
+
+    if (!customerName || !customerPhone) {
+        alert("لطفاً نام و شماره موبایل را وارد کنید.");
+        return;
+    }
+
+    const submitButton =
+        checkoutForm.querySelector('button[type="submit"]');
+
+    submitButton.disabled = true;
+    submitButton.textContent = "در حال ثبت سفارش...";
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/orders`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                customerName,
+                customerPhone,
+                customerNote,
+                items: cart.map(item => ({
+                    name: item.name,
+                    quantity: item.quantity
+                }))
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message || "ثبت سفارش انجام نشد."
+            );
+        }
+
+        const order = result.order;
+
+        alert(
+            "سفارش شما با موفقیت ثبت شد! ☕\n\n" +
+            "شماره سفارش: " + order.orderId + "\n" +
+            "مبلغ سفارش: " + formatPrice(order.total) + " تومان"
+        );
+
+        cart = [];
+        saveCart();
+        renderCart();
+
+        checkoutForm.reset();
+        checkoutModal.style.display = "none";
+
+    } catch (error) {
+        console.error("Order error:", error);
+
+        alert(
+            "ثبت سفارش با خطا مواجه شد.\n" +
+            (error.message || "لطفاً دوباره تلاش کنید.")
+        );
+
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "ثبت سفارش";
+    }
+});
 
 
 /* ==========================================
@@ -607,45 +515,25 @@ function renderMenu() {
 ========================================== */
 
 categoryButtons.forEach(button => {
+    button.addEventListener("click", () => {
+        categoryButtons.forEach(btn => {
+            btn.classList.remove("active");
+        });
 
+        button.classList.add("active");
 
-    button.addEventListener(
-        "click",
-        () => {
+        currentCategory = button.dataset.category;
 
-
-            categoryButtons.forEach(btn => {
-
-                btn.classList.remove("active");
-
-            });
-
-
-            button.classList.add("active");
-
-
-            currentCategory =
-                button.dataset.category;
-
-
-            renderMenu();
-
-        }
-    );
-
+        renderMenu();
+    });
 });
-
 
 
 /* ==========================================
    SEARCH
 ========================================== */
 
-searchInput.addEventListener(
-    "input",
-    renderMenu
-);
-
+searchInput.addEventListener("input", renderMenu);
 
 
 /* ==========================================
@@ -653,3 +541,5 @@ searchInput.addEventListener(
 ========================================== */
 
 renderMenu();
+renderCart();
+
