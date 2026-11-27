@@ -1,205 +1,185 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#080808">
-
     <title>Volcano Coffee</title>
-
     <link rel="stylesheet" href="style.css">
-
 </head>
-
 
 <body>
 
-
-<!-- ================= HERO ================= -->
-
+<!-- HERO -->
 <header class="hero">
-
     <div class="hero-bg"></div>
 
     <div class="hero-content">
-
         <div class="logo-wrapper">
-
-            <img
-                src="images/logo.png"
-                class="main-logo"
-                alt="Volcano Coffee"
-            >
-
+            <img src="images/logo.png" class="main-logo" alt="Volcano Coffee">
         </div>
-
 
         <h1>VOLCANO</h1>
 
-
         <div class="subtitle">
-
             <span></span>
-
             BREW.RELAX.ENJOY
-
             <span></span>
-
         </div>
 
-
-       <div class="coffee-symbol">
-    <strong>WELCOM</strong>
+        <div class="coffee-symbol">
+            <strong>WELCOM</strong>
         </div>
-
     </div>
-
 </header>
 
-
-
-<!-- ================= SEARCH ================= -->
-
+<!-- SEARCH -->
 <section class="search-area">
-
     <div class="search-box">
-
         <span class="search-icon">⌕</span>
-
         <input
             id="searchInput"
             type="text"
             placeholder="جستجوی نوشیدنی..."
         >
-
     </div>
-
 </section>
 
-
-
-<!-- ================= CATEGORIES ================= -->
-
+<!-- CATEGORIES -->
 <nav class="categories">
 
-
-    <button
-        class="category-btn active"
-        data-category="all">
-
+    <button class="category-btn active" data-category="all">
         <span>▦</span>
         همه
-
     </button>
 
-
-    <button
-        class="category-btn"
-        data-category="hot">
-
+    <button class="category-btn" data-category="hot">
         <span>☕</span>
         قهوه
-
     </button>
 
-
-    <button
-        class="category-btn"
-        data-category="cold">
-
+    <button class="category-btn" data-category="cold">
         <span>🧊</span>
-                توشیدنی سرد
-
+        نوشیدنی سرد
     </button>
 
-
-    <button
-        class="category-btn"
-        data-category="tea">
-
+    <button class="category-btn" data-category="tea">
         <span>☕︎</span>
         نوشیدنی گرم
-
     </button>
 
-
-    <button
-        class="category-btn"
-        data-category="shake">
-
+    <button class="category-btn" data-category="shake">
         <span>🍨</span>
         شیک
-
     </button>
 
-
-    <button
-        class="category-btn"
-        data-category="dessert">
-
+    <button class="category-btn" data-category="dessert">
         <span>🍪</span>
         دسر
-
     </button>
-
 
 </nav>
 
-
-
-<!-- ================= MENU ================= -->
-
+<!-- MENU -->
 <main>
+    <div id="menuContainer" class="menu-container"></div>
 
-    <div
-        id="menuContainer"
-        class="menu-container">
-    </div>
-
-
-    <div
-        id="noResult"
-        class="no-result">
-
+    <div id="noResult" class="no-result">
         موردی پیدا نشد
-
     </div>
-
 </main>
 
+<!-- CART BUTTON -->
+<button id="cartButton" class="cart-button" type="button">
+    🛒 سبد خرید
+    <span id="cartCount">0</span>
+</button>
 
+<!-- CART MODAL -->
+<div id="cartModal" class="modal">
+    <div class="modal-content">
 
-<!-- ================= FOOTER ================= -->
+        <button id="closeCart" type="button" aria-label="بستن">✕</button>
 
+        <h2>سبد خرید</h2>
+
+        <div id="cartItems"></div>
+
+        <p>
+            مبلغ کل:
+            <strong id="cartTotal">0</strong>
+            تومان
+        </p>
+
+        <button id="checkoutButton" type="button">
+            ادامه و ثبت سفارش
+        </button>
+
+    </div>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div id="checkoutModal" class="modal">
+    <div class="modal-content">
+
+        <button id="closeCheckout" type="button" aria-label="بستن">✕</button>
+
+        <h2>اطلاعات مشتری</h2>
+
+        <form id="checkoutForm">
+
+            <input
+                id="customerName"
+                type="text"
+                placeholder="نام و نام خانوادگی"
+                required
+            >
+
+            <input
+                id="customerPhone"
+                type="tel"
+                placeholder="شماره موبایل"
+                required
+            >
+
+            <textarea
+                id="customerNote"
+                placeholder="توضیحات سفارش (اختیاری)"
+            ></textarea>
+
+            <p>
+                مبلغ سفارش:
+                <strong id="checkoutTotal">0</strong>
+                تومان
+            </p>
+
+            <button type="submit">
+                ثبت سفارش
+            </button>
+
+        </form>
+
+    </div>
+</div>
+
+<!-- FOOTER -->
 <footer>
 
     <div class="footer-line">
-
         <span></span>
-
         <strong>VOLCANO</strong>
-
         <span></span>
-
     </div>
-
 
     <p>
         ❤️ ممنون که Volcano Caffee را انتخاب کردید
     </p>
 
-
 </footer>
-
-
 
 <script src="script.js"></script>
 
 </body>
-
 </html>
