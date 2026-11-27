@@ -275,3 +275,446 @@ cartStyles.textContent = `
 document.head.appendChild(cartStyles);
 
 /* ادامه در قسمت دوم */
+/* ==========================================
+   ELEMENTS
+========================================== */
+
+const menuContainer = document.getElementById("menuContainer");
+const noResult = document.getElementById("noResult");
+const searchInput = document.getElementById("searchInput");
+const categoryButtons = document.querySelectorAll(".category-btn");
+
+const cartButton = document.getElementById("cartButton");
+const cartCount = document.getElementById("cartCount");
+const cartModal = document.getElementById("cartModal");
+const cartItemsContainer = document.getElementById("cartItems");
+const cartTotal = document.getElementById("cartTotal");
+const closeCart = document.getElementById("closeCart");
+
+const checkoutButton = document.getElementById("checkoutButton");
+const checkoutModal = document.getElementById("checkoutModal");
+const closeCheckout = document.getElementById("closeCheckout");
+const checkoutForm = document.getElementById("checkoutForm");
+const checkoutTotal = document.getElementById("checkoutTotal");
+
+let currentCategory = "all";
+let cart = [];
+
+try {
+    const savedCart = JSON.parse(
+        localStorage.getItem(CART_STORAGE_KEY) || "[]"
+    );
+
+    if (Array.isArray(savedCart)) {
+        cart = savedCart.filter(item =>
+            item &&
+            typeof item.name === "string" &&
+            Number.isInteger(item.quantity) &&
+            item.quantity > 0 &&
+            menuItems.some(product => product.name.trim() === item.name)
+        );
+    }
+} catch {
+    cart = [];
+}
+
+/* ==========================================
+   HELPERS
+========================================== */
+
+function formatPrice(price) {
+    return Number(price).toLocaleString("fa-IR");
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+function saveCart() {
+    localStorage.setItem(
+        CART_STORAGE_KEY,
+        JSON.stringify(cart)
+    );
+}
+
+function getProduct(name) {
+    return menuItems.find(
+        item => item.name.trim() === name
+    );
+}
+
+function getCartTotal() {
+    return cart.reduce((total, item) => {
+        const product = getProduct(item.name);
+
+        return total + (product ? product.price * item.quantity : 0);
+    }, 0);
+}
+
+/* ==========================================
+   RENDER MENU
+========================================== */
+
+function renderMenu() {
+    const searchText = searchInput.value.trim().toLowerCase();
+
+    const filteredItems = menuItems.filter(item => {
+        const categoryMatch =
+            currentCategory === "all" ||
+            item.category === currentCategory;
+
+        const searchMatch =
+            item.name.toLowerCase().includes(searchText);
+
+        return categoryMatch && searchMatch;
+    });
+
+    menuContainer.innerHTML = "";
+
+    if (filteredItems.length === 0) {
+        noResult.style.display = "block";
+        return;
+    }
+
+    noResult.style.display = "none";
+
+    const sections = {};
+
+    filteredItems.forEach(item => {
+        if (!sections[item.section]) {
+            sections[item.section] = [];
+        }
+
+        sections[item.section].push(item);
+    });
+
+    Object.keys(sections).forEach(sectionName => {
+        const section = document.createElement("section");
+        section.className = "menu-section";
+
+        section.innerHTML = `
+            <div class="section-title">
+                <h2>${escapeHTML(sectionName)}</h2>
+                <div class="section-line"></div>
+            </div>
+        `;
+
+        sections[sectionName].forEach(item => {
+            const menuItem = document.createElement("div");
+            menuItem.className = "menu-item";
+
+            const safeName = escapeHTML(item.name.trim());
+
+            menuItem.innerHTML = `
+                <div class="item-name">${safeName}</div>
+
+                <div class="price">
+                    ${formatPrice(item.price)}
+                    <span class="currency">تومان</span>
+                </div>
+
+                <button
+                    class="add-to-cart-btn"
+                    type="button"
+                    data-product="${safeName}">
+                    افزودن به سبد 🛒
+                </button>
+            `;
+
+            section.appendChild(menuItem);
+        });
+
+        menuContainer.appendChild(section);
+    });
+}
+
+/* ==========================================
+   ADD TO CART
+========================================== */
+
+menuContainer.addEventListener("click", event => {
+    const button = event.target.closest(".add-to-cart-btn");
+
+    if (!button) return;
+
+    const productName = button.dataset.product;
+
+    const existingItem = cart.find(
+        item => item.name === productName
+    );
+
+    if (existingItem) {
+        existingItem.quantity++;
+    } else {
+        cart.push({
+            name: productName,
+            quantity: 1
+        });
+    }
+
+    saveCart();
+    renderCart();
+
+    button.textContent = "اضافه شد ✓";
+
+    setTimeout(() => {
+        button.textContent = "افزودن به سبد 🛒";
+    }, 900);
+});
+
+/* ==========================================
+   RENDER CART
+========================================== */
+
+function renderCart() {
+    const totalCount = cart.reduce(
+        (total, item) => total + item.quantity,
+        0
+    );
+
+    cartCount.textContent = totalCount.toLocaleString("fa-IR");
+
+    if (cart.length === 0) {
+        cartItemsContainer.innerHTML =
+            '<p class="empty-cart">سبد خرید شما خالی است.</p>';
+    } else {
+        cartItemsContainer.innerHTML = cart.map(item => {
+            const product = getProduct(item.name);
+
+            if (!product) return "";
+
+            return `
+                <div class="cart-item">
+                    <div class="cart-item-info">
+                        <strong>${escapeHTML(item.name)}</strong>
+                        <span>${formatPrice(product.price)} تومان</span>
+                    </div>
+
+                    <div class="cart-item-controls">
+                        <button
+                            type="button"
+                            data-action="increase"
+                            data-name="${escapeHTML(item.name)}">+</button>
+
+                        <span>${item.quantity.toLocaleString("fa-IR")}</span>
+
+                        <button
+                            type="button"
+                            data-action="decrease"
+                            data-name="${escapeHTML(item.name)}">−</button>
+
+                        <button
+                            type="button"
+                            data-action="remove"
+                            data-name="${escapeHTML(item.name)}">حذف</button>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    const total = getCartTotal();
+
+    cartTotal.textContent = formatPrice(total);
+    checkoutTotal.textContent = formatPrice(total);
+
+    checkoutButton.disabled = cart.length === 0;
+}
+
+/* ==========================================
+   CART CONTROLS
+========================================== */
+
+cartItemsContainer.addEventListener("click", event => {
+    const button = event.target.closest("button[data-action]");
+
+    if (!button) return;
+
+    const name = button.dataset.name;
+    const action = button.dataset.action;
+
+    const item = cart.find(product => product.name === name);
+
+    if (!item) return;
+
+    if (action === "increase") {
+        item.quantity++;
+    }
+
+    if (action === "decrease") {
+        item.quantity--;
+
+        if (item.quantity <= 0) {
+            cart = cart.filter(product => product.name !== name);
+        }
+    }
+
+    if (action === "remove") {
+        cart = cart.filter(product => product.name !== name);
+    }
+
+    saveCart();
+    renderCart();
+});
+
+/* ==========================================
+   MODALS
+========================================== */
+
+cartButton.addEventListener("click", () => {
+    renderCart();
+    cartModal.style.display = "flex";
+});
+
+closeCart.addEventListener("click", () => {
+    cartModal.style.display = "none";
+});
+
+closeCheckout.addEventListener("click", () => {
+    checkoutModal.style.display = "none";
+});
+
+cartModal.addEventListener("click", event => {
+    if (event.target === cartModal) {
+        cartModal.style.display = "none";
+    }
+});
+
+checkoutModal.addEventListener("click", event => {
+    if (event.target === checkoutModal) {
+        checkoutModal.style.display = "none";
+    }
+});
+
+checkoutButton.addEventListener("click", () => {
+    if (cart.length === 0) return;
+
+    renderCart();
+
+    checkoutTotal.textContent = formatPrice(getCartTotal());
+
+    cartModal.style.display = "none";
+    checkoutModal.style.display = "flex";
+});
+/* ==========================================
+   SUBMIT ORDER TO BACKEND
+========================================== */
+
+checkoutForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (cart.length === 0) {
+        alert("سبد خرید شما خالی است.");
+        return;
+    }
+
+    const customerName =
+        document.getElementById("customerName").value.trim();
+
+    const customerPhone =
+        document.getElementById("customerPhone").value.trim();
+
+    const customerNote =
+        document.getElementById("customerNote").value.trim();
+
+    if (!customerName || !customerPhone) {
+        alert("لطفاً نام و شماره موبایل را وارد کنید.");
+        return;
+    }
+
+    const submitButton =
+        checkoutForm.querySelector('button[type="submit"]');
+
+    submitButton.disabled = true;
+    submitButton.textContent = "در حال ثبت سفارش...";
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/orders`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                customerName,
+                customerPhone,
+                customerNote,
+                items: cart.map(item => ({
+                    name: item.name,
+                    quantity: item.quantity
+                }))
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message || "ثبت سفارش انجام نشد."
+            );
+        }
+
+        const order = result.order;
+
+        alert(
+            "سفارش شما با موفقیت ثبت شد! ☕\n\n" +
+            "شماره سفارش: " + order.orderId + "\n" +
+            "مبلغ سفارش: " + formatPrice(order.total) + " تومان"
+        );
+
+        cart = [];
+        saveCart();
+        renderCart();
+
+        checkoutForm.reset();
+        checkoutModal.style.display = "none";
+
+    } catch (error) {
+        console.error("Order error:", error);
+
+        alert(
+            "ثبت سفارش با خطا مواجه شد.\n" +
+            (error.message || "لطفاً دوباره تلاش کنید.")
+        );
+
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "ثبت سفارش";
+    }
+});
+
+/* ==========================================
+   CATEGORY BUTTONS
+========================================== */
+
+categoryButtons.forEach(button => {
+    button.addEventListener("click", () => {
+        categoryButtons.forEach(btn => {
+            btn.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+        currentCategory = button.dataset.category;
+
+        renderMenu();
+    });
+});
+
+/* ==========================================
+   SEARCH
+========================================== */
+
+searchInput.addEventListener("input", renderMenu);
+
+/* ==========================================
+   START
+========================================== */
+
+renderMenu();
+renderCart();
