@@ -41,7 +41,7 @@ const menuItems = [
     { category: "tea", section: "☕︎ نوشیدنی گرم", name: "هات چاکلت", price: 270000 },
     { category: "tea", section: "☕︎ نوشیدنی گرم", name: "هات چاکلت بادام زمینی ", price: 290000 },
     { category: "tea", section: "☕︎ نوشیدنی گرم", name: "دمنوش", price: 130000 },
-#
+
     { category: "shake", section: "🍨 شیک", name: "آفوگاتو", price: 160000 },
     { category: "shake", section: "🍨 شیک", name: "بادوم زمینی ", price: 240000 },
     { category: "shake", section: "🍨 شیک", name: "شیک نوتلا", price: 250000 },
@@ -49,7 +49,7 @@ const menuItems = [
     { category: "shake", section: "🍨 شیک", name: "شیک قهوه دارچین", price: 290000 },
     { category: "shake", section: "🍨 شیک", name: "شیک موکا", price: 350000 },
     { category: "shake", section: "🍨 شیک", name: "شیک پسته", price: 350000 },
-#
+
     { category: "dessert", section: "🍪 دسر", name: "کوکی", price: 100000 },
     { category: "dessert", section: "🍪 دسر", name: "پروتئین بار _ فیت بار", price: 100000 },
     { category: "dessert", section: "🍪 دسر", name: "کیک شکلات", price: 200000 },
