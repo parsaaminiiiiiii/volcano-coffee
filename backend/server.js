@@ -1,17 +1,33 @@
+
 const express = require("express");
 const cors = require("cors");
 const crypto = require("crypto");
 
 const app = express();
 
+// آدرس‌های مجاز سایت
+const allowedOrigins = [
+    "https://parsaaminiiiiiii.github.io",
+    "https://volcano-coffee.volcanocoffee.workers.dev"
+];
+
 app.use(cors({
-    origin: "https://parsaaminiiiiiii.github.io"
+    origin: function (origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        return callback(new Error("Origin not allowed by CORS"));
+    },
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type"]
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 
 const orders = [];
 
+// قیمت محصولات
 const menuItems = {
     "اسپرسو سینگل": 95000,
     "اسپرسو دبل": 110000,
@@ -68,6 +84,7 @@ const menuItems = {
     "کیک سه شیر": 210000
 };
 
+// صفحه اصلی
 app.get("/", (req, res) => {
     res.json({
         success: true,
@@ -75,6 +92,7 @@ app.get("/", (req, res) => {
     });
 });
 
+// بررسی وضعیت سرور
 app.get("/api/health", (req, res) => {
     res.json({
         success: true,
@@ -85,12 +103,25 @@ app.get("/api/health", (req, res) => {
 // ثبت سفارش
 app.post("/api/orders", (req, res) => {
     try {
-        const { customerName, customerPhone, customerNote, items } = req.body;
+        const {
+            customerName,
+            customerPhone,
+            customerNote,
+            items
+        } = req.body;
 
-        if (!customerName || !customerPhone || !Array.isArray(items) || items.length === 0) {
+        if (
+            typeof customerName !== "string" ||
+            !customerName.trim() ||
+            typeof customerPhone !== "string" ||
+            !customerPhone.trim() ||
+            !Array.isArray(items) ||
+            items.length === 0 ||
+            items.length > 50
+        ) {
             return res.status(400).json({
                 success: false,
-                message: "اطلاعات سفارش ناقص است."
+                message: "اطلاعات سفارش ناقص یا نامعتبر است."
             });
         }
 
@@ -98,14 +129,19 @@ app.post("/api/orders", (req, res) => {
         const validatedItems = [];
 
         for (const item of items) {
-            const name = item.name;
+            const name = String(item.name || "").trim();
             const quantity = Number(item.quantity);
             const price = menuItems[name];
 
-            if (!price || !Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
+            if (
+                !Object.prototype.hasOwnProperty.call(menuItems, name) ||
+                !Number.isInteger(quantity) ||
+                quantity < 1 ||
+                quantity > 50
+            ) {
                 return res.status(400).json({
                     success: false,
-                    message: "اطلاعات محصول نامعتبر است."
+                    message: `اطلاعات محصول نامعتبر است: ${name}`
                 });
             }
 
@@ -119,33 +155,44 @@ app.post("/api/orders", (req, res) => {
         }
 
         const order = {
-            orderId: "VC-" + crypto.randomBytes(4).toString("hex").toUpperCase(),
-            customerName: String(customerName).trim(),
-            customerPhone: String(customerPhone).trim(),
+            orderId:
+                "VC-" +
+                crypto.randomBytes(4).toString("hex").toUpperCase(),
+
+            customerName: customerName.trim(),
+            customerPhone: customerPhone.trim(),
             customerNote: String(customerNote || "").trim(),
+
             items: validatedItems,
             total,
+
             paymentStatus: "pending",
+            orderStatus: "registered",
+
             createdAt: new Date().toISOString()
         };
 
         orders.push(order);
 
-        res.status(201).json({
+        console.log("New order registered:", order.orderId);
+
+        return res.status(201).json({
             success: true,
             message: "سفارش با موفقیت ثبت شد.",
             order
         });
 
     } catch (error) {
-        res.status(500).json({
+        console.error("Order Error:", error);
+
+        return res.status(500).json({
             success: false,
             message: "خطا در ثبت سفارش."
         });
     }
 });
 
-// مشاهده سفارش آزمایشی با شماره پیگیری
+// مشاهده سفارش با شماره پیگیری
 app.get("/api/orders/:orderId", (req, res) => {
     const order = orders.find(
         item => item.orderId === req.params.orderId
@@ -158,14 +205,24 @@ app.get("/api/orders/:orderId", (req, res) => {
         });
     }
 
-    res.json({
+    return res.json({
         success: true,
         order
     });
 });
 
+// تعداد سفارش‌های ثبت‌شده
+app.get("/api/orders/count", (req, res) => {
+    res.json({
+        success: true,
+        count: orders.length
+    });
+});
+
+// اجرای سرور
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`Volcano Coffee server running on port ${PORT}`);
 });
+
