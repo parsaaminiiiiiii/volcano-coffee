@@ -234,9 +234,18 @@ app.get("/api/orders/:orderId", (req, res) => {
         });
     }
 
+    const safeOrder = { ...order };
+    if (safeOrder.receipt) {
+        safeOrder.receipt = {
+            fileName: safeOrder.receipt.fileName,
+            mimeType: safeOrder.receipt.mimeType,
+            uploadedAt: safeOrder.receipt.uploadedAt
+        };
+    }
+
     return res.json({
         success: true,
-        order
+        order: safeOrder
     });
 });
 
