@@ -23,34 +23,34 @@ app.use(cors({
     allowedHeaders: ["Content-Type"]
 }));
 
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "8mb" }));
 
 const orders = [];
 
 // قیمت محصولات
 const menuItems = {
-    "اسپرسو سینگل": 95000,
-    "اسپرسو دبل": 110000,
-    "آمریکانو": 135000,
-    "لاته": 170000,
-    "لاته طعم دار": 190000,
-    "کارامل ماکیاتو": 190000,
-    "موکا": 200000,
-    "موکا نارگیل": 220000,
-    "موکا فندقی": 220000,
-    "کاپوچینو": 170000,
-    "کاپوچینو طعم دار": 190000,
-    "کورتادو": 165000,
-    "شیر نساکافه": 180000,
-    "فرانسه": 150000,
-    "دمی تجاری": 220000,
-    "دمی تخصصی": 250000,
-    "آیس آمریکانو": 145000,
-    "آیس لاته": 180000,
-    "آیس لاته طعم دار": 200000,
-    "آیس موکا": 210000,
-    "آیس موکا نارگیل": 230000,
-    "آیس موکا فندوق": 230000,
+    "اسپرسو سینگل": 110000,
+    "اسپرسو دبل": 135000,
+    "آمریکانو": 180000,
+    "لاته": 220000,
+    "لاته طعم دار": 250000,
+    "کارامل ماکیاتو": 250000,
+    "موکا": 280000,
+    "موکا نارگیل": 290000,
+    "موکا فندقی": 290000,
+    "کاپوچینو": 220000,
+    "کاپوچینو طعم دار": 250000,
+    "کورتادو": 200000,
+    "شیر نساکافه": 220000,
+    "فرانسه": 190000,
+    "دمی تجاری": 280000,
+    "دمی تخصصی": 280000,
+    "آیس آمریکانو": 200000,
+    "آیس لاته": 240000,
+    "آیس لاته طعم دار": 270000,
+    "آیس موکا": 300000,
+    "آیس موکا نارگیل": 310000,
+    "آیس موکا فندوق": 310000,
     "کلد برو": 160000,
     "کلد برو شیر": 220000,
     "تونیک کلد برو": 180000,
@@ -58,13 +58,13 @@ const menuItems = {
     "دالگونا": 180000,
     "کوک اسپرسو": 180000,
     "هایپ اسپرسو": 220000,
-    "چای": 95000,
-    "ماسالا": 180000,
-    "کرک": 180000,
-    "پسته زعفران": 190000,
-    "هات چاکلت": 200000,
-    "هات چاکلت بادام زمینی": 210000,
-    "دمنوش": 95000,
+    "چای": 110000,
+    "ماسالا": 240000,
+    "کرک": 240000,
+    "پسته زعفران": 270000,
+    "هات چاکلت": 270000,
+    "هات چاکلت بادام زمینی": 290000,
+    "دمنوش": 130000,
     "آفوگاتو": 160000,
     "بادوم زمینی": 240000,
     "شیک نوتلا": 250000,
@@ -166,7 +166,7 @@ app.post("/api/orders", (req, res) => {
             items: validatedItems,
             total,
 
-            paymentStatus: "pending",
+            paymentStatus: "awaiting_receipt",
             orderStatus: "registered",
 
             createdAt: new Date().toISOString()
@@ -190,6 +190,35 @@ app.post("/api/orders", (req, res) => {
             message: "خطا در ثبت سفارش."
         });
     }
+});
+
+
+ // ثبت تصویر رسید پرداخت
+app.post("/api/orders/:orderId/receipt", (req, res) => {
+    const order = orders.find(item => item.orderId === req.params.orderId);
+    if (!order) return res.status(404).json({ success: false, message: "سفارش پیدا نشد." });
+    if (order.receipt) return res.status(409).json({ success: false, message: "رسید این سفارش قبلاً ثبت شده است." });
+
+    const { receiptDataUrl, fileName } = req.body || {};
+    const match = typeof receiptDataUrl === "string"
+        ? receiptDataUrl.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/)
+        : null;
+    if (!match) return res.status(400).json({ success: false, message: "فقط تصویر JPG، PNG یا WEBP قابل قبول است." });
+
+    const sizeBytes = Buffer.from(match[2], "base64").length;
+    if (sizeBytes < 1 || sizeBytes > 5 * 1024 * 1024) {
+        return res.status(413).json({ success: false, message: "حجم رسید باید حداکثر ۵ مگابایت باشد." });
+    }
+
+    order.receipt = {
+        fileName: String(fileName || "receipt").slice(0, 120),
+        mimeType: "image/" + match[1],
+        dataUrl: receiptDataUrl,
+        uploadedAt: new Date().toISOString()
+    };
+    order.paymentStatus = "receipt_submitted";
+    console.log("Payment receipt submitted:", order.orderId);
+    return res.status(201).json({ success: true, message: "رسید پرداخت ثبت شد.", orderId: order.orderId, paymentStatus: order.paymentStatus });
 });
 
 // مشاهده سفارش با شماره پیگیری
