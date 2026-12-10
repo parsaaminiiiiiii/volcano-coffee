@@ -706,3 +706,92 @@ searchInput.addEventListener("input", renderMenu);
 
 renderMenu();
 renderCart();
+
+
+/* CARD TRANSFER + RECEIPT UPLOAD */
+function showPaymentStep(order) {
+    checkoutForm.style.display = "none";
+    const modalContent = checkoutModal.querySelector(".modal-content");
+    let paymentStep = document.getElementById("paymentStep");
+    if (!paymentStep) {
+        paymentStep = document.createElement("section");
+        paymentStep.id = "paymentStep";
+        paymentStep.style.cssText = "clear:both;line-height:1.9;";
+        modalContent.appendChild(paymentStep);
+    }
+    paymentStep.innerHTML = `
+        <h2>پرداخت سفارش ☕</h2>
+        <p>سفارش شما ثبت شد. برای تکمیل خرید، مبلغ زیر را کارت‌به‌کارت کنید.</p>
+        <div style="background:#20372a;border:1px solid #39dfa0;border-radius:12px;padding:14px;margin:14px 0;">
+            <small>مبلغ قابل پرداخت</small>
+            <div style="font-size:23px;font-weight:800;color:#39dfa0;">${formatPrice(order.total)} تومان</div>
+            <small>شماره سفارش: ${escapeHTML(order.orderId)}</small>
+        </div>
+        <div style="background:#18231c;border:1px solid #405b4c;border-radius:12px;padding:14px;margin:14px 0;">
+            <small>شماره کارت مقصد</small>
+            <div dir="ltr" style="font-size:20px;font-weight:800;letter-spacing:1px;">6219 8613 1825 3647</div>
+            <button type="button" id="copyCardButton" class="add-to-cart-btn">کپی شماره کارت</button>
+            <p style="margin:8px 0 0;">به نام: <strong>محمد مهدی محتاج</strong></p>
+        </div>
+        <label for="receiptFile" style="display:block;margin:14px 0 6px;">تصویر رسید واریز (JPG، PNG یا WEBP - حداکثر ۵ مگابایت)</label>
+        <input id="receiptFile" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;margin-bottom:12px;">
+        <button type="button" id="uploadReceiptButton" class="add-to-cart-btn" style="width:100%;">ارسال رسید پرداخت</button>
+        <p id="receiptMessage" role="status" style="margin-top:10px;"></p>
+    `;
+    document.getElementById("copyCardButton").addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText("6219861318253647");
+            document.getElementById("copyCardButton").textContent = "کپی شد ✓";
+        } catch {
+            alert("کپی خودکار ممکن نیست؛ شماره کارت را دستی انتخاب کنید.");
+        }
+    });
+    document.getElementById("uploadReceiptButton").addEventListener("click", async () => {
+        const fileInput = document.getElementById("receiptFile");
+        const message = document.getElementById("receiptMessage");
+        const button = document.getElementById("uploadReceiptButton");
+        const file = fileInput.files[0];
+        if (!file) { message.textContent = "لطفاً تصویر رسید را انتخاب کنید."; return; }
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+            message.textContent = "فرمت تصویر یا حجم فایل معتبر نیست."; return;
+        }
+        button.disabled = true;
+        button.textContent = "در حال ارسال رسید...";
+        message.textContent = "";
+        try {
+            const receiptDataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error("خواندن فایل ناموفق بود."));
+                reader.readAsDataURL(file);
+            });
+            const response = await fetch(`${API_BASE_URL}/api/orders/${encodeURIComponent(order.orderId)}/receipt`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ receiptDataUrl, fileName: file.name })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || "ارسال رسید ناموفق بود.");
+            paymentStep.innerHTML = `
+                <h2>رسید دریافت شد ✓</h2>
+                <p>رسید پرداخت سفارش <strong>${escapeHTML(order.orderId)}</strong> ثبت شد.</p>
+                <p>وضعیت پرداخت: <strong style="color:#39dfa0;">در انتظار بررسی مدیر</strong></p>
+                <p>پس از بررسی و تأیید پرداخت، سفارش شما پردازش می‌شود.</p>
+                <button type="button" id="finishOrderButton" class="add-to-cart-btn" style="width:100%;">متوجه شدم</button>
+            `;
+            document.getElementById("finishOrderButton").addEventListener("click", () => {
+                cart = [];
+                saveCart();
+                renderCart();
+                checkoutForm.reset();
+                checkoutForm.style.display = "";
+                paymentStep.remove();
+                checkoutModal.style.display = "none";
+            });
+        } catch (error) {
+            message.textContent = error.message || "ارسال رسید انجام نشد.";
+            button.disabled = false;
+            button.textContent = "ارسال مجدد رسید";
+        }
+    });
+}
