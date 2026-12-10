@@ -660,19 +660,7 @@ checkoutForm.addEventListener("submit", async event => {
         }
 
         const order = result.order;
-
-        alert(
-            "سفارش شما با موفقیت ثبت شد! ☕\n\n" +
-            "شماره سفارش: " + order.orderId + "\n" +
-            "مبلغ سفارش: " + formatPrice(order.total) + " تومان"
-        );
-
-        cart = [];
-        saveCart();
-        renderCart();
-
-        checkoutForm.reset();
-        checkoutModal.style.display = "none";
+        showPaymentStep(order);
 
     } catch (error) {
         console.error("Order error:", error);
