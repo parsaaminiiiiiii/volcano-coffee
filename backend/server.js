@@ -27,6 +27,40 @@ app.use(express.json({ limit: "8mb" }));
 
 const orders = [];
 
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
+
+function escapeTelegramHtml(value) {
+    return String(value ?? "").replace(/[&<>"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '" ': "&quot;" }[char]));
+}
+
+async function sendTelegramMessage(message) {
+    if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
+        console.warn("Telegram is not configured. Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.");
+        return;
+    }
+    const response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/sendMessage", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: message, parse_mode: "HTML", disable_web_page_preview: true })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.description || "Telegram sendMessage failed");
+}
+
+async function sendTelegramReceipt(order, receipt) {
+    if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return;
+    const buffer = Buffer.from(receipt.dataUrl.split(",")[1], "base64");
+    const form = new FormData();
+    form.append("chat_id", TELEGRAM_CHAT_ID);
+    form.append("parse_mode", "HTML");
+    form.append("caption", "🧾 <b>رسید پرداخت جدید</b>\nشماره سفارش: <code>" + escapeTelegramHtml(order.orderId) + "</code>\nمشتری: " + escapeTelegramHtml(order.customerName) + "\nمبلغ: " + Number(order.total).toLocaleString("en-US") + " تومان\nوضعیت: در انتظار بررسی مدیر");
+    form.append("photo", new Blob([buffer], { type: receipt.mimeType }), receipt.fileName || "receipt");
+    const response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/sendPhoto", { method: "POST", body: form });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.description || "Telegram sendPhoto failed");
+}
+
+
 // قیمت محصولات
 const menuItems = {
     "اسپرسو سینگل": 110000,
@@ -175,6 +209,21 @@ app.post("/api/orders", (req, res) => {
         orders.push(order);
 
         console.log("New order registered:", order.orderId);
+        const telegramText = [
+            "🛎️ <b>سفارش جدید Volcano Coffee</b>",
+            "",
+            "شماره سفارش: <code>" + escapeTelegramHtml(order.orderId) + "</code>",
+            "نام مشتری: " + escapeTelegramHtml(order.customerName),
+            "شماره تماس: " + escapeTelegramHtml(order.customerPhone),
+            "",
+            "<b>اقلام سفارش:</b>",
+            ...order.items.map(item => "• " + escapeTelegramHtml(item.name) + " × " + item.quantity + " — " + (item.price * item.quantity).toLocaleString("en-US") + " تومان"),
+            "",
+            "💰 <b>مبلغ کل: " + order.total.toLocaleString("en-US") + " تومان</b>",
+            "توضیحات: " + escapeTelegramHtml(order.customerNote || "ندارد"),
+            "💳 وضعیت پرداخت: در انتظار واریز و ارسال رسید"
+        ].join("\n");
+        sendTelegramMessage(telegramText).catch(error => console.error("Telegram order notification failed:", error.message));
 
         return res.status(201).json({
             success: true,
@@ -218,6 +267,7 @@ app.post("/api/orders/:orderId/receipt", (req, res) => {
     };
     order.paymentStatus = "receipt_submitted";
     console.log("Payment receipt submitted:", order.orderId);
+    sendTelegramReceipt(order, order.receipt).catch(error => console.error("Telegram receipt notification failed:", error.message));
     return res.status(201).json({ success: true, message: "رسید پرداخت ثبت شد.", orderId: order.orderId, paymentStatus: order.paymentStatus });
 });
 
