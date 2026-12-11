@@ -765,13 +765,32 @@ function showPaymentStep(order) {
                 reader.onerror = () => reject(new Error("خواندن فایل ناموفق بود."));
                 reader.readAsDataURL(file);
             });
-            const response = await fetch(`${API_BASE_URL}/api/orders/${encodeURIComponent(order.orderId)}/receipt`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ receiptDataUrl, fileName: file.name })
-            });
-            const result = await response.json();
-            if (!response.ok || !result.success) throw new Error(result.message || "ارسال رسید ناموفق بود.");
+            const controller = new AbortController();
+            const requestTimeout = setTimeout(() => controller.abort(), 30000);
+            let response;
+            let result;
+            try {
+                response = await fetch(`${API_BASE_URL}/api/orders/${encodeURIComponent(order.orderId)}/receipt`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ receiptDataUrl, fileName: file.name }),
+                    signal: controller.signal
+                });
+                const responseText = await response.text();
+                try {
+                    result = JSON.parse(responseText);
+                } catch {
+                    throw new Error(`پاسخ سرور قابل‌خواندن نیست (HTTP ${response.status}).`);
+                }
+            } catch (requestError) {
+                if (requestError.name === "AbortError") {
+                    throw new Error("پاسخ سرور تا ۳۰ ثانیه دریافت نشد. دوباره تلاش کنید؛ اگر تکرار شد، اتصال سرور باید بررسی شود.");
+                }
+                throw requestError;
+            } finally {
+                clearTimeout(requestTimeout);
+            }
+            if (!response.ok || !result.success) throw new Error(result.message || `ارسال رسید ناموفق بود (HTTP ${response.status}).`);
             paymentStep.innerHTML = `
                 <h2>رسید دریافت شد ✓</h2>
                 <p>رسید پرداخت سفارش <strong>${escapeHTML(order.orderId)}</strong> ثبت شد.</p>
