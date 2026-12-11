@@ -48,16 +48,38 @@ async function sendTelegramMessage(message) {
 }
 
 async function sendTelegramReceipt(order, receipt) {
-    if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return;
+    if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
+        throw new Error("تنظیمات اتصال تلگرام روی سرور کامل نیست.");
+    }
+
     const buffer = Buffer.from(receipt.dataUrl.split(",")[1], "base64");
     const form = new FormData();
     form.append("chat_id", TELEGRAM_CHAT_ID);
     form.append("parse_mode", "HTML");
     form.append("caption", "🧾 <b>رسید پرداخت جدید</b>\nشماره سفارش: <code>" + escapeTelegramHtml(order.orderId) + "</code>\nمشتری: " + escapeTelegramHtml(order.customerName) + "\nمبلغ: " + Number(order.total).toLocaleString("en-US") + " تومان\nوضعیت: در انتظار بررسی مدیر");
     form.append("photo", new Blob([buffer], { type: receipt.mimeType }), receipt.fileName || "receipt");
-    const response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/sendPhoto", { method: "POST", body: form });
-    const result = await response.json();
-    if (!response.ok || !result.ok) throw new Error(result.description || "Telegram sendPhoto failed");
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
+    try {
+        const response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/sendPhoto", {
+            method: "POST",
+            body: form,
+            signal: controller.signal
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) {
+            throw new Error(result.description || "Telegram sendPhoto failed (HTTP " + response.status + ")");
+        }
+        return result;
+    } catch (error) {
+        if (error.name === "AbortError") {
+            throw new Error("ارتباط با تلگرام پس از ۲۵ ثانیه پاسخ نداد.");
+        }
+        throw error;
+    } finally {
+        clearTimeout(timeout);
+    }
 }
 
 
@@ -243,32 +265,45 @@ app.post("/api/orders", (req, res) => {
 
 
  // ثبت تصویر رسید پرداخت
-app.post("/api/orders/:orderId/receipt", (req, res) => {
+app.post("/api/orders/:orderId/receipt", async (req, res) => {
     const order = orders.find(item => item.orderId === req.params.orderId);
     if (!order) return res.status(404).json({ success: false, message: "سفارش پیدا نشد." });
-    if (order.receipt) return res.status(409).json({ success: false, message: "رسید این سفارش قبلاً ثبت شده است." });
+    if (order.receiptSentAt) return res.status(409).json({ success: false, message: "رسید این سفارش قبلاً به تلگرام ارسال شده است." });
 
     const { receiptDataUrl, fileName } = req.body || {};
     const match = typeof receiptDataUrl === "string"
         ? receiptDataUrl.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/)
         : null;
-    if (!match) return res.status(400).json({ success: false, message: "فقط تصویر JPG، PNG یا WEBP قابل قبول است." });
+    if (!match && !order.receipt) return res.status(400).json({ success: false, message: "فقط تصویر JPG، PNG یا WEBP قابل قبول است." });
 
-    const sizeBytes = Buffer.from(match[2], "base64").length;
-    if (sizeBytes < 1 || sizeBytes > 5 * 1024 * 1024) {
-        return res.status(413).json({ success: false, message: "حجم رسید باید حداکثر ۵ مگابایت باشد." });
+    if (match) {
+        const sizeBytes = Buffer.from(match[2], "base64").length;
+        if (sizeBytes < 1 || sizeBytes > 5 * 1024 * 1024) {
+            return res.status(413).json({ success: false, message: "حجم رسید باید حداکثر ۵ مگابایت باشد." });
+        }
+
+        order.receipt = {
+            fileName: String(fileName || "receipt").slice(0, 120),
+            mimeType: "image/" + match[1],
+            dataUrl: receiptDataUrl,
+            uploadedAt: new Date().toISOString()
+        };
     }
 
-    order.receipt = {
-        fileName: String(fileName || "receipt").slice(0, 120),
-        mimeType: "image/" + match[1],
-        dataUrl: receiptDataUrl,
-        uploadedAt: new Date().toISOString()
-    };
-    order.paymentStatus = "receipt_submitted";
-    console.log("Payment receipt submitted:", order.orderId);
-    sendTelegramReceipt(order, order.receipt).catch(error => console.error("Telegram receipt notification failed:", error.message));
-    return res.status(201).json({ success: true, message: "رسید پرداخت ثبت شد.", orderId: order.orderId, paymentStatus: order.paymentStatus });
+    try {
+        console.log("Sending payment receipt to Telegram:", order.orderId);
+        await sendTelegramReceipt(order, order.receipt);
+        order.receiptSentAt = new Date().toISOString();
+        order.paymentStatus = "receipt_submitted";
+        console.log("Payment receipt sent to Telegram:", order.orderId);
+        return res.status(201).json({ success: true, message: "رسید با موفقیت به تلگرام ارسال شد.", orderId: order.orderId, paymentStatus: order.paymentStatus });
+    } catch (error) {
+        console.error("Telegram receipt notification failed:", order.orderId, error.message);
+        return res.status(502).json({
+            success: false,
+            message: "ارسال عکس به تلگرام ناموفق بود: " + error.message + " برای تلاش مجدد، دوباره همین رسید را ارسال کنید."
+        });
+    }
 });
 
 // مشاهده سفارش با شماره پیگیری
