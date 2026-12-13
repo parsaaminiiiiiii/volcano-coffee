@@ -6,19 +6,31 @@ export default {
       const backendUrl = new URL(url.pathname + url.search, "https://volcano-coffee.onrender.com");
       const headers = new Headers(request.headers);
       headers.delete("host");
-
-      const proxyRequest = new Request(backendUrl.toString(), {
-        method: request.method,
-        headers,
-        body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
-        redirect: "manual"
-      });
+      headers.delete("content-length");
 
       try {
-        return await fetch(proxyRequest);
+        // Buffer the small JSON upload body before forwarding it.
+        // This avoids forwarding a live request stream through the Worker,
+        // which can be reset on some client/edge connections.
+        const method = request.method.toUpperCase();
+        const body = ["GET", "HEAD"].includes(method) ? undefined : await request.arrayBuffer();
+
+        const response = await fetch(backendUrl.toString(), {
+          method,
+          headers,
+          body,
+          redirect: "manual"
+        });
+
+        return new Response(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers
+        });
       } catch (error) {
+        console.error("Backend proxy request failed:", url.pathname, error?.message || error);
         return Response.json(
-          { success: false, message: "Backend connection failed" },
+          { success: false, message: "ارتباط Worker با سرور برقرار نشد؛ دوباره تلاش کنید." },
           { status: 502 }
         );
       }
