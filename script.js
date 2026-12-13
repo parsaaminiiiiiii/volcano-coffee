@@ -62,7 +62,7 @@ const menuItems = [
     { category: "dessert", section: "🍪 دسر", name: "کیک سه شیر ", price: 210000 }
 ];
 
-const API_BASE_URL = "https://throbbing-waterfall-4005.volcanocoffee.workers.dev";
+const API_BASE_URL = "";
 const CART_STORAGE_KEY = "volcanoCart";
 
 /* ==========================================
