@@ -8,6 +8,8 @@ export default {
       const headers = new Headers(request.headers);
       headers.delete("host");
       headers.delete("content-length");
+      // Do not negotiate compression with the origin: the Worker buffers the body.
+      headers.delete("accept-encoding");
 
       try {
         // Buffer the small JSON upload body before forwarding it.
@@ -26,10 +28,17 @@ export default {
         // Buffer the backend response too, so the browser receives a complete
         // small JSON response instead of a streamed response that may reset.
         const responseBody = await response.arrayBuffer();
+        // The body is buffered; forwarding origin encoding/length headers can
+        // mismatch the new response body and break the HTTP/2 stream.
+        const responseHeaders = new Headers(response.headers);
+        responseHeaders.delete("content-encoding");
+        responseHeaders.delete("content-length");
+        responseHeaders.delete("transfer-encoding");
+        responseHeaders.delete("connection");
         return new Response(responseBody, {
           status: response.status,
           statusText: response.statusText,
-          headers: response.headers
+          headers: responseHeaders
         });
       } catch (error) {
         console.error("Backend proxy request failed:", url.pathname, error?.message || error);
