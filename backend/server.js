@@ -307,9 +307,9 @@ app.post("/api/orders/:orderId/receipt/chunk", (req, res) => {
 
     const { chunkIndex, totalChunks, chunk, fileName } = req.body || {};
     if (!Number.isInteger(chunkIndex) || !Number.isInteger(totalChunks) ||
-        totalChunks < 1 || totalChunks > 40 || chunkIndex < 0 ||
+        totalChunks < 1 || totalChunks > 150 || chunkIndex < 0 ||
         chunkIndex >= totalChunks || typeof chunk !== "string" ||
-        chunk.length < 1 || chunk.length > 180 * 1024 ||
+        chunk.length < 1 || chunk.length > 48 * 1024 ||
         !/^[A-Za-z0-9+/=]+$/.test(chunk)) {
         return res.status(400).json({ success: false, message: "بخش ارسالی تصویر معتبر نیست." });
     }
