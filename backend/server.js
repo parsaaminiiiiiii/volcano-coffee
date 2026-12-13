@@ -23,6 +23,18 @@ app.use(cors({
     allowedHeaders: ["Content-Type"]
 }));
 
+// Diagnostic logging for receipt uploads: distinguishes browser/Worker delivery from Telegram failures.
+app.use((req, res, next) => {
+    if (req.method === "POST" && /\/api\/orders\/[^/]+\/receipt$/.test(req.path)) {
+        const startedAt = Date.now();
+        console.log("Receipt request received:", req.path, "content-length:", req.headers["content-length"] || "unknown");
+        res.on("finish", () => {
+            console.log("Receipt request finished:", req.path, "status:", res.statusCode, "duration_ms:", Date.now() - startedAt);
+        });
+    }
+    next();
+});
+
 app.use(express.json({ limit: "8mb" }));
 
 const orders = [];
