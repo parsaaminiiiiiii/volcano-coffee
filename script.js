@@ -778,32 +778,56 @@ function showPaymentStep(order) {
                 reader.onerror = () => reject(new Error("خواندن فایل ناموفق بود."));
                 reader.readAsDataURL(compressedBlob);
             });
-            const controller = new AbortController();
-            const requestTimeout = setTimeout(() => controller.abort(), 60000);
-            let response;
-            let result;
-            try {
-                response = await fetch(`${API_BASE_URL}/api/orders/${encodeURIComponent(order.orderId)}/receipt`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ receiptDataUrl, fileName: file.name.replace(/\.[^.]+$/, "") + ".jpg" }),
-                    signal: controller.signal
-                });
-                const responseText = await response.text();
-                try {
-                    result = JSON.parse(responseText);
-                } catch {
-                    throw new Error(`پاسخ سرور قابل‌خواندن نیست (HTTP ${response.status}).`);
+
+            // ارسال تکه‌ای برای جلوگیری از قطع اتصال هنگام آپلود یک درخواست حجیم
+            const base64Data = receiptDataUrl.split(",")[1];
+            const chunkSize = 180 * 1024;
+            const totalChunks = Math.ceil(base64Data.length / chunkSize);
+            const fileName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+
+            const postJson = async (url, payload) => {
+                let lastError;
+                for (let attempt = 1; attempt <= 3; attempt++) {
+                    try {
+                        const response = await fetch(url, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(payload),
+                            signal: AbortSignal.timeout(30000)
+                        });
+                        const responseText = await response.text();
+                        let result;
+                        try {
+                            result = JSON.parse(responseText);
+                        } catch {
+                            throw new Error(`پاسخ سرور قابل‌خواندن نیست (HTTP ${response.status}).`);
+                        }
+                        if (!response.ok || !result.success) {
+                            throw new Error(result.message || `ارسال ناموفق بود (HTTP ${response.status}).`);
+                        }
+                        return result;
+                    } catch (error) {
+                        lastError = error;
+                        if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 700 * attempt));
+                    }
                 }
-            } catch (requestError) {
-                if (requestError.name === "AbortError") {
-                    throw new Error("پاسخ سرور تا ۶۰ ثانیه دریافت نشد. دوباره تلاش کنید؛ اگر تکرار شد، اتصال سرور باید بررسی شود.");
-                }
-                throw requestError;
-            } finally {
-                clearTimeout(requestTimeout);
+                throw lastError || new Error("ارتباط با سرور برقرار نشد.");
+            };
+
+            for (let index = 0; index < totalChunks; index++) {
+                button.textContent = `ارسال رسید (${index + 1} از ${totalChunks})...`;
+                const chunk = base64Data.slice(index * chunkSize, (index + 1) * chunkSize);
+                await postJson(
+                    `${API_BASE_URL}/api/orders/${encodeURIComponent(order.orderId)}/receipt/chunk`,
+                    { chunkIndex: index, totalChunks, chunk, fileName }
+                );
             }
-            if (!response.ok || !result.success) throw new Error(result.message || `ارسال رسید ناموفق بود (HTTP ${response.status}).`);
+
+            button.textContent = "در حال تکمیل و ارسال رسید...";
+            const result = await postJson(
+                `${API_BASE_URL}/api/orders/${encodeURIComponent(order.orderId)}/receipt/complete`,
+                { totalChunks, fileName, mimeType: "image/jpeg" }
+            );
             paymentStep.innerHTML = `
                 <h2>رسید دریافت شد ✓</h2>
                 <p>رسید پرداخت سفارش <strong>${escapeHTML(order.orderId)}</strong> ثبت شد.</p>
