@@ -311,7 +311,9 @@ app.post("/api/orders/:orderId/receipt/complete", async (req, res) => {
     const orderId = req.params.orderId;
     const order = orders.find(item => item.orderId === orderId);
     if (!order) return res.status(404).json({ success: false, message: "سفارش پیدا نشد." });
-    if (order.receiptSentAt) return res.status(409).json({ success: false, message: "رسید این سفارش قبلاً ارسال شده است." });
+    if (order.receiptSentAt) {
+        return res.status(200).json({ success: true, message: "رسید این سفارش قبلاً با موفقیت ارسال شده است.", orderId, paymentStatus: order.paymentStatus });
+    }
 
     const upload = receiptUploads.get(orderId);
     const { totalChunks, fileName, mimeType } = req.body || {};
