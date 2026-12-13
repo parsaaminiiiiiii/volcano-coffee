@@ -786,7 +786,7 @@ function showPaymentStep(order) {
                 response = await fetch(`${API_BASE_URL}/api/orders/${encodeURIComponent(order.orderId)}/receipt`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ receiptDataUrl, fileName: file.name }),
+                    body: JSON.stringify({ receiptDataUrl, fileName: file.name.replace(/\.[^.]+$/, "") + ".jpg" }),
                     signal: controller.signal
                 });
                 const responseText = await response.text();
@@ -797,7 +797,7 @@ function showPaymentStep(order) {
                 }
             } catch (requestError) {
                 if (requestError.name === "AbortError") {
-                    throw new Error("پاسخ سرور تا ۳۰ ثانیه دریافت نشد. دوباره تلاش کنید؛ اگر تکرار شد، اتصال سرور باید بررسی شود.");
+                    throw new Error("پاسخ سرور تا ۶۰ ثانیه دریافت نشد. دوباره تلاش کنید؛ اگر تکرار شد، اتصال سرور باید بررسی شود.");
                 }
                 throw requestError;
             } finally {
