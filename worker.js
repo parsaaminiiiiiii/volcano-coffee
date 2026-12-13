@@ -22,7 +22,10 @@ export default {
           redirect: "manual"
         });
 
-        return new Response(response.body, {
+        // Buffer the backend response too, so the browser receives a complete
+        // small JSON response instead of a streamed response that may reset.
+        const responseBody = await response.arrayBuffer();
+        return new Response(responseBody, {
           status: response.status,
           statusText: response.statusText,
           headers: response.headers
