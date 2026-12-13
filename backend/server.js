@@ -63,30 +63,50 @@ async function sendTelegramReceipt(order, receipt) {
     if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
         throw new Error("تنظیمات اتصال تلگرام روی سرور کامل نیست.");
     }
+    if (!receipt || typeof receipt.dataUrl !== "string") {
+        throw new Error("فایل رسید روی سرور پیدا نشد.");
+    }
 
-    const buffer = Buffer.from(receipt.dataUrl.split(",")[1], "base64");
+    const match = receipt.dataUrl.match(/^data:image\\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) throw new Error("فرمت رسید برای ارسال تلگرام معتبر نیست.");
+
+    const buffer = Buffer.from(match[1], "base64");
+    if (!buffer.length || buffer.length > 5 * 1024 * 1024) {
+        throw new Error("حجم تصویر رسید معتبر نیست.");
+    }
+
     const form = new FormData();
     form.append("chat_id", TELEGRAM_CHAT_ID);
     form.append("parse_mode", "HTML");
-    form.append("caption", "🧾 <b>رسید پرداخت جدید</b>\nشماره سفارش: <code>" + escapeTelegramHtml(order.orderId) + "</code>\nمشتری: " + escapeTelegramHtml(order.customerName) + "\nمبلغ: " + Number(order.total).toLocaleString("en-US") + " تومان\nوضعیت: در انتظار بررسی مدیر");
-    form.append("photo", new Blob([buffer], { type: receipt.mimeType }), receipt.fileName || "receipt");
+    form.append("caption", "🧾 <b>رسید پرداخت جدید</b>\\nشماره سفارش: <code>" + escapeTelegramHtml(order.orderId) + "</code>\\nمشتری: " + escapeTelegramHtml(order.customerName) + "\\nمبلغ: " + Number(order.total).toLocaleString("en-US") + " تومان\\nوضعیت: در انتظار بررسی مدیر");
+    form.append("photo", new Blob([buffer], { type: "image/jpeg" }), "receipt.jpg");
 
+    // ارسال عکس ممکن است روی ارتباطات کند بیشتر از ۲۵ ثانیه طول بکشد.
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 25000);
+    const timeout = setTimeout(() => controller.abort(), 90000);
     try {
+        console.log("Telegram sendPhoto started:", order.orderId, "bytes:", buffer.length);
         const response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/sendPhoto", {
             method: "POST",
             body: form,
             signal: controller.signal
         });
-        const result = await response.json();
+        const responseText = await response.text();
+        let result;
+        try {
+            result = JSON.parse(responseText);
+        } catch {
+            throw new Error("پاسخ نامعتبر از تلگرام (HTTP " + response.status + ").");
+        }
         if (!response.ok || !result.ok) {
+            console.error("Telegram sendPhoto API error:", order.orderId, "HTTP:", response.status, "description:", result.description || "unknown");
             throw new Error(result.description || "Telegram sendPhoto failed (HTTP " + response.status + ")");
         }
+        console.log("Telegram sendPhoto succeeded:", order.orderId, "message_id:", result.result?.message_id);
         return result;
     } catch (error) {
         if (error.name === "AbortError") {
-            throw new Error("ارتباط با تلگرام پس از ۲۵ ثانیه پاسخ نداد.");
+            throw new Error("ارسال عکس به تلگرام پس از ۹۰ ثانیه timeout شد.");
         }
         throw error;
     } finally {
