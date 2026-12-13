@@ -39,20 +39,31 @@ app.use(express.json({ limit: "8mb" }));
 
 const orders = [];
 
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
+const TELEGRAM_PROXY_URL = (process.env.TELEGRAM_PROXY_URL || "").replace(/\\/+$/, "");
+const TELEGRAM_PROXY_SECRET = process.env.TELEGRAM_PROXY_SECRET;
+
+function telegramProxyFetch(method, options = {}) {
+    if (!TELEGRAM_PROXY_URL || !TELEGRAM_PROXY_SECRET) {
+        throw new Error("تنظیمات پراکسی تلگرام در Render کامل نیست.");
+    }
+    const headers = new Headers(options.headers || {});
+    headers.set("Authorization", "Bearer " + TELEGRAM_PROXY_SECRET);
+    return fetch(TELEGRAM_PROXY_URL + "/" + method, { ...options, headers });
+}
 
 function escapeTelegramHtml(value) {
     return String(value ?? "").replace(/[&<>"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[char]));
 }
 
 async function sendTelegramMessage(message) {
-    if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
-        console.warn("Telegram is not configured. Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.");
+    if (!TELEGRAM_CHAT_ID) {
+        console.warn("Telegram is not configured. Set TELEGRAM_CHAT_ID.");
         return;
     }
-    const response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/sendMessage", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+    const response = await telegramProxyFetch("sendMessage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: message, parse_mode: "HTML", disable_web_page_preview: true })
     });
     const result = await response.json();
@@ -60,8 +71,8 @@ async function sendTelegramMessage(message) {
 }
 
 async function sendTelegramReceipt(order, receipt) {
-    if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
-        throw new Error("تنظیمات اتصال تلگرام روی سرور کامل نیست.");
+    if (!TELEGRAM_PROXY_URL || !TELEGRAM_PROXY_SECRET || !TELEGRAM_CHAT_ID) {
+        throw new Error("تنظیمات پراکسی تلگرام در Render کامل نیست.");
     }
 
     const buffer = Buffer.from(receipt.dataUrl.split(",")[1], "base64");
@@ -74,7 +85,7 @@ async function sendTelegramReceipt(order, receipt) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 25000);
     try {
-        const response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/sendPhoto", {
+        const response = await telegramProxyFetch("sendPhoto", {
             method: "POST",
             body: form,
             signal: controller.signal
