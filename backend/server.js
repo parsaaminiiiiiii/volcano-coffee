@@ -276,6 +276,79 @@ app.post("/api/orders", (req, res) => {
 });
 
 
+// دریافت تکه‌های کوچک تصویر رسید؛ این روش از ارسال یک بدنه بزرگ جلوگیری می‌کند.
+const receiptUploads = new Map();
+
+app.post("/api/orders/:orderId/receipt/chunk", (req, res) => {
+    const orderId = req.params.orderId;
+    const order = orders.find(item => item.orderId === orderId);
+    if (!order) return res.status(404).json({ success: false, message: "سفارش پیدا نشد." });
+    if (order.receiptSentAt) return res.status(409).json({ success: false, message: "رسید این سفارش قبلاً ارسال شده است." });
+
+    const { chunkIndex, totalChunks, chunk, fileName } = req.body || {};
+    if (!Number.isInteger(chunkIndex) || !Number.isInteger(totalChunks) ||
+        totalChunks < 1 || totalChunks > 40 || chunkIndex < 0 ||
+        chunkIndex >= totalChunks || typeof chunk !== "string" ||
+        chunk.length < 1 || chunk.length > 180 * 1024 ||
+        !/^[A-Za-z0-9+/=]+$/.test(chunk)) {
+        return res.status(400).json({ success: false, message: "بخش ارسالی تصویر معتبر نیست." });
+    }
+
+    let upload = receiptUploads.get(orderId);
+    if (!upload) {
+        upload = { totalChunks, chunks: new Array(totalChunks), fileName: String(fileName || "receipt.jpg").slice(0, 120) };
+        receiptUploads.set(orderId, upload);
+    }
+    if (upload.totalChunks !== totalChunks) {
+        return res.status(409).json({ success: false, message: "تعداد بخش‌های تصویر با درخواست قبلی مطابقت ندارد." });
+    }
+
+    upload.chunks[chunkIndex] = chunk;
+    return res.json({ success: true, received: chunkIndex + 1, totalChunks });
+});
+
+app.post("/api/orders/:orderId/receipt/complete", async (req, res) => {
+    const orderId = req.params.orderId;
+    const order = orders.find(item => item.orderId === orderId);
+    if (!order) return res.status(404).json({ success: false, message: "سفارش پیدا نشد." });
+    if (order.receiptSentAt) return res.status(409).json({ success: false, message: "رسید این سفارش قبلاً ارسال شده است." });
+
+    const upload = receiptUploads.get(orderId);
+    const { totalChunks, fileName, mimeType } = req.body || {};
+    if (!upload || totalChunks !== upload.totalChunks || upload.chunks.some(chunk => typeof chunk !== "string")) {
+        return res.status(400).json({ success: false, message: "آپلود تصویر کامل نشده است؛ دوباره تلاش کنید." });
+    }
+
+    const base64 = upload.chunks.join("");
+    const sizeBytes = Math.floor(base64.length * 3 / 4);
+    if (sizeBytes < 1 || sizeBytes > 5 * 1024 * 1024 || mimeType !== "image/jpeg") {
+        return res.status(413).json({ success: false, message: "حجم یا فرمت رسید معتبر نیست." });
+    }
+
+    order.receipt = {
+        fileName: String(fileName || upload.fileName || "receipt.jpg").slice(0, 120),
+        mimeType: "image/jpeg",
+        dataUrl: "data:image/jpeg;base64," + base64,
+        uploadedAt: new Date().toISOString()
+    };
+
+    try {
+        console.log("Sending chunked payment receipt to Telegram:", orderId, "chunks:", totalChunks);
+        await sendTelegramReceipt(order, order.receipt);
+        order.receiptSentAt = new Date().toISOString();
+        order.paymentStatus = "receipt_submitted";
+        receiptUploads.delete(orderId);
+        console.log("Chunked payment receipt sent to Telegram:", orderId);
+        return res.status(201).json({ success: true, message: "رسید با موفقیت به تلگرام ارسال شد.", orderId, paymentStatus: order.paymentStatus });
+    } catch (error) {
+        console.error("Chunked Telegram receipt notification failed:", orderId, error.message);
+        return res.status(502).json({
+            success: false,
+            message: "ارسال عکس به تلگرام ناموفق بود: " + error.message + " برای تلاش مجدد، دوباره همین رسید را ارسال کنید."
+        });
+    }
+});
+
  // ثبت تصویر رسید پرداخت
 app.post("/api/orders/:orderId/receipt", async (req, res) => {
     const order = orders.find(item => item.orderId === req.params.orderId);
