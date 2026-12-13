@@ -781,7 +781,7 @@ function showPaymentStep(order) {
 
             // ارسال تکه‌ای برای جلوگیری از قطع اتصال هنگام آپلود یک درخواست حجیم
             const base64Data = receiptDataUrl.split(",")[1];
-            const chunkSize = 180 * 1024;
+            const chunkSize = 48 * 1024;
             const totalChunks = Math.ceil(base64Data.length / chunkSize);
             const fileName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
 
