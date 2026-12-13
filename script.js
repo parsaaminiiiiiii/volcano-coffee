@@ -759,14 +759,27 @@ function showPaymentStep(order) {
         button.textContent = "در حال ارسال رسید...";
         message.textContent = "";
         try {
+            // رسید را قبل از آپلود کوچک می‌کنیم تا روی اینترنت ضعیف و بدون VPN هم سریع‌تر ارسال شود.
+            const bitmap = await createImageBitmap(file);
+            const maxSide = 1600;
+            const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            const context = canvas.getContext("2d");
+            if (!context) throw new Error("آماده‌سازی تصویر ممکن نشد.");
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            bitmap.close?.();
+            const compressedBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.78));
+            if (!compressedBlob) throw new Error("فشرده‌سازی تصویر ناموفق بود.");
             const receiptDataUrl = await new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = () => resolve(reader.result);
                 reader.onerror = () => reject(new Error("خواندن فایل ناموفق بود."));
-                reader.readAsDataURL(file);
+                reader.readAsDataURL(compressedBlob);
             });
             const controller = new AbortController();
-            const requestTimeout = setTimeout(() => controller.abort(), 30000);
+            const requestTimeout = setTimeout(() => controller.abort(), 60000);
             let response;
             let result;
             try {
