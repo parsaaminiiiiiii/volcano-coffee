@@ -67,7 +67,7 @@ async function sendTelegramReceipt(order, receipt) {
         throw new Error("فایل رسید روی سرور پیدا نشد.");
     }
 
-    const match = receipt.dataUrl.match(/^data:image\\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+    const match = receipt.dataUrl.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
     if (!match) throw new Error("فرمت رسید برای ارسال تلگرام معتبر نیست.");
 
     const buffer = Buffer.from(match[1], "base64");
@@ -78,7 +78,7 @@ async function sendTelegramReceipt(order, receipt) {
     const form = new FormData();
     form.append("chat_id", TELEGRAM_CHAT_ID);
     form.append("parse_mode", "HTML");
-    form.append("caption", "🧾 <b>رسید پرداخت جدید</b>\\nشماره سفارش: <code>" + escapeTelegramHtml(order.orderId) + "</code>\\nمشتری: " + escapeTelegramHtml(order.customerName) + "\\nمبلغ: " + Number(order.total).toLocaleString("en-US") + " تومان\\nوضعیت: در انتظار بررسی مدیر");
+    form.append("caption", "🧾 <b>رسید پرداخت جدید</b>\nشماره سفارش: <code>" + escapeTelegramHtml(order.orderId) + "</code>\nمشتری: " + escapeTelegramHtml(order.customerName) + "\nمبلغ: " + Number(order.total).toLocaleString("en-US") + " تومان\nوضعیت: در انتظار بررسی مدیر");
     form.append("photo", new Blob([buffer], { type: "image/jpeg" }), "receipt.jpg");
 
     // ارسال عکس ممکن است روی ارتباطات کند بیشتر از ۲۵ ثانیه طول بکشد.
