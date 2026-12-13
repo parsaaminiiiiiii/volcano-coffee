@@ -40,7 +40,7 @@ app.use(express.json({ limit: "8mb" }));
 const orders = [];
 
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
-const TELEGRAM_PROXY_URL = (process.env.TELEGRAM_PROXY_URL || "").replace(/\\/+$/, "");
+const TELEGRAM_PROXY_URL = (process.env.TELEGRAM_PROXY_URL || "").replace(/\/+$/, "");
 const TELEGRAM_PROXY_SECRET = process.env.TELEGRAM_PROXY_SECRET;
 
 function telegramProxyFetch(method, options = {}) {
