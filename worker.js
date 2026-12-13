@@ -1,6 +1,7 @@
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    console.log("Worker incoming request:", request.method, url.pathname, "content-length:", request.headers.get("content-length") || "unknown");
 
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       const backendUrl = new URL(url.pathname + url.search, "https://volcano-coffee.onrender.com");
