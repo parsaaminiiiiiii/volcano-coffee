@@ -280,7 +280,7 @@ checkoutForm.addEventListener("submit", async event => {
     submitButton.disabled = true;
     submitButton.textContent = "در حال ثبت سفارش...";
     try {
-        const response = await fetch("/api/orders", {
+        const response = await fetch(`${API_BASE_URL}/api/orders`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -415,7 +415,7 @@ function showPaymentStep(order) {
             uploadForm.append("receipt", compressedFile, compressedFile.name);
 
             // Send the receipt directly to Telegram. The API responds only after Telegram accepts it.
-            const response = await fetch("/api/receipts", {
+            const response = await fetch(`${RECEIPT_WORKER_URL}/api/receipts`, {
                 method: "POST",
                 body: uploadForm
             });
