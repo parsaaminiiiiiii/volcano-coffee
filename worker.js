@@ -9,6 +9,21 @@ export default {
       "Access-Control-Allow-Headers": "Content-Type"
     };
 
+    // Forward order creation server-to-server to the dedicated API Worker.
+    if (url.pathname === "/api/orders") {
+      const target = "https://throbbing-waterfall-4005.volcanocoffee.workers.dev/api/orders";
+      try {
+        const upstreamRequest = new Request(target, request);
+        return await fetch(upstreamRequest);
+      } catch (error) {
+        console.error("Order Worker forwarding failed:", error?.message || error);
+        return Response.json(
+          { success: false, message: "ارتباط با سرویس ثبت سفارش برقرار نشد." },
+          { status: 502 }
+        );
+      }
+    }
+
     // Forward browser receipt uploads server-to-server to the dedicated API Worker.
     // The browser calls this site's own origin, avoiding a direct cross-origin upload
     // to the separate workers.dev hostname.
