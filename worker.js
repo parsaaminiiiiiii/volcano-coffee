@@ -11,7 +11,7 @@ export default {
 
     // Forward API requests to the dedicated API Worker using buffered bodies.
     // Buffering avoids passing a live incoming stream between Workers.
-    if (url.pathname === "/api/orders" || url.pathname === "/api/receipts") {
+    if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       if (request.method === "OPTIONS") {
         return new Response(null, { status: 204, headers: corsHeaders });
       }
