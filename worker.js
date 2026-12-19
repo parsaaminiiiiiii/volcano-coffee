@@ -160,6 +160,16 @@ export default {
       }
     }
 
-    return env.ASSETS.fetch(request);
+    // Static assets are bound by wrangler.jsonc in production. Cloudflare dashboard previews
+    // may invoke the Worker without that binding, so fail gracefully instead of throwing.
+    if (env.ASSETS && typeof env.ASSETS.fetch === "function") {
+      return env.ASSETS.fetch(request);
+    }
+
+    console.error("Static assets binding ASSETS is missing. Deploy this Worker with wrangler.jsonc assets configuration.");
+    return new Response("Static site assets are not available in this Worker deployment. Please deploy using the repository's wrangler.jsonc configuration.", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8" }
+    });
   }
 };
