@@ -312,6 +312,52 @@ categoryButtons.forEach(button => {
 searchInput.addEventListener("input", renderMenu);
 renderMenu(); renderCart();
 
+async function compressReceiptTo20KB(file) {
+    const targetBytes = 20 * 1024;
+    const image = await new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(objectUrl); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error("خواندن تصویر رسید ممکن نیست.")); };
+        img.src = objectUrl;
+    });
+
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("امکان فشرده‌سازی تصویر در این مرورگر وجود ندارد.");
+
+    let width = image.naturalWidth;
+    let height = image.naturalHeight;
+    const maxDimension = 1600;
+    if (Math.max(width, height) > maxDimension) {
+        const scale = maxDimension / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+    }
+
+    for (let resizePass = 0; resizePass < 8; resizePass++) {
+        canvas.width = width;
+        canvas.height = height;
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, width, height);
+        context.drawImage(image, 0, 0, width, height);
+
+        for (let quality = 0.78; quality >= 0.18; quality -= 0.10) {
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+            if (blob && blob.size <= targetBytes) {
+                const safeName = (file.name || "receipt").replace(/\\.[^.]+$/, "") + ".jpg";
+                return new File([blob], safeName, { type: "image/jpeg", lastModified: Date.now() });
+            }
+        }
+
+        width = Math.max(240, Math.round(width * 0.78));
+        height = Math.max(240, Math.round(height * 0.78));
+        if (width === 240 && height === 240) break;
+    }
+
+    throw new Error("این تصویر با حفظ کیفیت قابل‌قبول به کمتر از ۲۰ کیلوبایت نمی‌رسد. لطفاً از رسید واضح‌تر یا کم‌حجم‌تری عکس بگیرید.");
+}
+
 function showPaymentStep(order) {
     checkoutForm.style.display = "none";
     const modalContent = checkoutModal.querySelector(".modal-content");
@@ -336,7 +382,7 @@ function showPaymentStep(order) {
             <button type="button" id="copyCardButton" class="add-to-cart-btn">کپی شماره کارت</button>
             <p style="margin:8px 0 0;">به نام: <strong>محمد مهدی محتاج</strong></p>
         </div>
-        <label for="receiptFile" style="display:block;margin:14px 0 6px;">تصویر رسید واریز (JPG، PNG یا WEBP؛ حداکثر ۳ مگابایت)</label>
+        <label for="receiptFile" style="display:block;margin:14px 0 6px;">تصویر رسید واریز (JPG، PNG یا WEBP؛ حجم نهایی پس از فشرده‌سازی حداکثر ۲۰ کیلوبایت)</label>
         <input id="receiptFile" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;margin-bottom:12px;">
         <button type="button" id="uploadReceiptButton" class="add-to-cart-btn" style="width:100%;">ارسال رسید پرداخت</button>
         <p id="receiptMessage" role="status" style="margin-top:10px;"></p>
@@ -353,19 +399,20 @@ function showPaymentStep(order) {
         const button = document.getElementById("uploadReceiptButton");
         const file = fileInput.files[0];
         if (!file) { message.textContent = "لطفاً تصویر رسید را انتخاب کنید."; return; }
-        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 3 * 1024 * 1024) {
-            message.textContent = "فرمت تصویر یا حجم فایل معتبر نیست."; return;
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) {
+            message.textContent = "فرمت تصویر معتبر نیست یا حجم فایل اولیه بیشتر از ۱۰ مگابایت است."; return;
         }
         button.disabled = true;
         button.textContent = "در حال ارسال رسید...";
         message.textContent = "";
         try {
-            // Upload the original receipt image without compression.
+            // Compress the receipt image to a maximum of 20 KB before upload.
+            const compressedFile = await compressReceiptTo20KB(file);
             const uploadForm = new FormData();
             uploadForm.append("orderId", order.orderId);
             uploadForm.append("customerName", order.customerName || "مشتری");
             uploadForm.append("total", String(order.total));
-            uploadForm.append("receipt", file, file.name);
+            uploadForm.append("receipt", compressedFile, compressedFile.name);
 
             // Send receipt with XMLHttpRequest and retry transient connection failures.
             // FormData sets its own multipart boundary; do not set Content-Type manually.
