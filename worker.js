@@ -9,6 +9,23 @@ export default {
       "Access-Control-Allow-Headers": "Content-Type"
     };
 
+    // Forward browser receipt uploads server-to-server to the dedicated API Worker.
+    // The browser calls this site's own origin, avoiding a direct cross-origin upload
+    // to the separate workers.dev hostname.
+    if (url.pathname === "/api/receipts") {
+      const target = "https://throbbing-waterfall-4005.volcanocoffee.workers.dev/api/receipts";
+      try {
+        const upstreamRequest = new Request(target, request);
+        return await fetch(upstreamRequest);
+      } catch (error) {
+        console.error("Receipt Worker forwarding failed:", error?.message || error);
+        return Response.json(
+          { success: false, message: "ارتباط با سرویس دریافت رسید برقرار نشد." },
+          { status: 502 }
+        );
+      }
+    }
+
     // Receipt uploads are handled entirely at Cloudflare: no browser-to-Render upload.
     if (url.pathname === "/api/receipts") {
       if (request.method === "OPTIONS") {
