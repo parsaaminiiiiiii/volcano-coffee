@@ -377,14 +377,31 @@ function showPaymentStep(order) {
             uploadForm.append("orderId", order.orderId);
             uploadForm.append("customerName", order.customerName || "مشتری");
             uploadForm.append("total", String(order.total));
-            uploadForm.append("receipt", compressedBlob, file.name.replace(/\\.[^.]+$/, "") + ".jpg");
+            uploadForm.append("receipt", compressedBlob, file.name.replace(/\.[^.]+$/, "") + ".jpg");
 
-            // Receipt upload goes to the dedicated Worker, separate from the website Worker.
-            const response = await fetch(`${RECEIPT_WORKER_URL}/api/receipts`, {
-                method: "POST",
-                body: uploadForm,
-                signal: AbortSignal.timeout(90000)
-            });
+            // Upload directly to the dedicated Cloudflare API Worker.
+            // Retry network-level failures such as ERR_CONNECTION_RESET.
+            let response;
+            let lastNetworkError;
+            for (let attempt = 1; attempt <= 3; attempt++) {
+                try {
+                    response = await fetch(`${RECEIPT_WORKER_URL}/api/receipts`, {
+                        method: "POST",
+                        body: uploadForm,
+                        signal: AbortSignal.timeout(90000),
+                        cache: "no-store"
+                    });
+                    break;
+                } catch (networkError) {
+                    lastNetworkError = networkError;
+                    if (attempt < 3) {
+                        await new Promise(resolve => setTimeout(resolve, attempt * 1500));
+                    }
+                }
+            }
+            if (!response) {
+                throw new Error("ارتباط با سرور ارسال رسید برقرار نشد. لطفاً دوباره تلاش کنید. " + (lastNetworkError?.message || ""));
+            }
             const responseText = await response.text();
             let result;
             try { result = JSON.parse(responseText); }
