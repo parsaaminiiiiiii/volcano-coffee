@@ -314,48 +314,79 @@ renderMenu(); renderCart();
 
 async function compressReceiptTo20KB(file) {
     const targetBytes = 20 * 1024;
+
     const image = await new Promise((resolve, reject) => {
         const objectUrl = URL.createObjectURL(file);
         const img = new Image();
-        img.onload = () => { URL.revokeObjectURL(objectUrl); resolve(img); };
-        img.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error("خواندن تصویر رسید ممکن نیست.")); };
+
+        img.onload = () => {
+            URL.revokeObjectURL(objectUrl);
+            resolve(img);
+        };
+
+        img.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            reject(new Error("خواندن تصویر رسید ممکن نیست."));
+        };
+
         img.src = objectUrl;
     });
 
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
-    if (!context) throw new Error("امکان فشرده‌سازی تصویر در این مرورگر وجود ندارد.");
+
+    if (!context) {
+        throw new Error("امکان فشرده‌سازی تصویر در این مرورگر وجود ندارد.");
+    }
 
     let width = image.naturalWidth;
     let height = image.naturalHeight;
-    const maxDimension = 1600;
+
+    // Start at a practical size to reduce processing time on large phone photos.
+    const maxDimension = 1280;
+
     if (Math.max(width, height) > maxDimension) {
         const scale = maxDimension / Math.max(width, height);
         width = Math.round(width * scale);
         height = Math.round(height * scale);
     }
 
-    for (let resizePass = 0; resizePass < 8; resizePass++) {
+    // Fewer encoding attempts than the previous 56-attempt loop.
+    const qualities = [0.72, 0.50, 0.32, 0.20];
+
+    for (let resizePass = 0; resizePass < 6; resizePass++) {
         canvas.width = width;
         canvas.height = height;
+
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, width, height);
         context.drawImage(image, 0, 0, width, height);
 
-        for (let quality = 0.78; quality >= 0.18; quality -= 0.10) {
-            const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+        for (const quality of qualities) {
+            const blob = await new Promise(resolve => {
+                canvas.toBlob(resolve, "image/jpeg", quality);
+            });
+
             if (blob && blob.size <= targetBytes) {
-                const safeName = (file.name || "receipt").replace(/\\.[^.]+$/, "") + ".jpg";
-                return new File([blob], safeName, { type: "image/jpeg", lastModified: Date.now() });
+                const safeName =
+                    (file.name || "receipt").replace(/\.[^.]+$/, "") + ".jpg";
+
+                return new File([blob], safeName, {
+                    type: "image/jpeg",
+                    lastModified: Date.now()
+                });
             }
         }
 
-        width = Math.max(240, Math.round(width * 0.78));
-        height = Math.max(240, Math.round(height * 0.78));
+        width = Math.max(240, Math.round(width * 0.72));
+        height = Math.max(240, Math.round(height * 0.72));
+
         if (width === 240 && height === 240) break;
     }
 
-    throw new Error("این تصویر با حفظ کیفیت قابل‌قبول به کمتر از ۲۰ کیلوبایت نمی‌رسد. لطفاً از رسید واضح‌تر یا کم‌حجم‌تری عکس بگیرید.");
+    throw new Error(
+        "این تصویر با حفظ کیفیت قابل‌قبول به کمتر از ۲۰ کیلوبایت نمی‌رسد. لطفاً از رسید واضح‌تر یا کم‌حجم‌تری عکس بگیرید."
+    );
 }
 
 function showPaymentStep(order) {
@@ -406,8 +437,11 @@ function showPaymentStep(order) {
         button.textContent = "در حال ارسال رسید...";
         message.textContent = "";
         try {
-            // Compress the receipt image to a maximum of 20 KB before upload.
+            // Prepare the receipt with fewer compression passes.
+            button.textContent = "در حال آماده‌سازی تصویر...";
             const compressedFile = await compressReceiptTo20KB(file);
+
+            button.textContent = "در حال ارسال رسید...";
             const uploadForm = new FormData();
             uploadForm.append("orderId", order.orderId);
             uploadForm.append("customerName", order.customerName || "مشتری");
