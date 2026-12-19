@@ -9,34 +9,43 @@ export default {
       "Access-Control-Allow-Headers": "Content-Type"
     };
 
-    // Forward order creation server-to-server to the dedicated API Worker.
-    if (url.pathname === "/api/orders") {
-      const target = "https://throbbing-waterfall-4005.volcanocoffee.workers.dev/api/orders";
-      try {
-        const upstreamRequest = new Request(target, request);
-        return await fetch(upstreamRequest);
-      } catch (error) {
-        console.error("Order Worker forwarding failed:", error?.message || error);
-        return Response.json(
-          { success: false, message: "ارتباط با سرویس ثبت سفارش برقرار نشد." },
-          { status: 502 }
-        );
+    // Forward API requests to the dedicated API Worker using buffered bodies.
+    // Buffering avoids passing a live incoming stream between Workers.
+    if (url.pathname === "/api/orders" || url.pathname === "/api/receipts") {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: corsHeaders });
       }
-    }
-
-    // Forward browser receipt uploads server-to-server to the dedicated API Worker.
-    // The browser calls this site's own origin, avoiding a direct cross-origin upload
-    // to the separate workers.dev hostname.
-    if (url.pathname === "/api/receipts") {
-      const target = "https://throbbing-waterfall-4005.volcanocoffee.workers.dev/api/receipts";
+      const target = "https://throbbing-waterfall-4005.volcanocoffee.workers.dev" + url.pathname + url.search;
       try {
-        const upstreamRequest = new Request(target, request);
-        return await fetch(upstreamRequest);
+        const method = request.method.toUpperCase();
+        const headers = new Headers(request.headers);
+        headers.delete("host");
+        headers.delete("content-length");
+        headers.delete("accept-encoding");
+        const body = ["GET", "HEAD"].includes(method) ? undefined : await request.arrayBuffer();
+
+        const upstream = await fetch(target, {
+          method,
+          headers,
+          body,
+          redirect: "manual"
+        });
+        const responseBody = await upstream.arrayBuffer();
+        const responseHeaders = new Headers(upstream.headers);
+        responseHeaders.delete("content-encoding");
+        responseHeaders.delete("content-length");
+        responseHeaders.delete("transfer-encoding");
+        responseHeaders.delete("connection");
+        return new Response(responseBody, {
+          status: upstream.status,
+          statusText: upstream.statusText,
+          headers: responseHeaders
+        });
       } catch (error) {
-        console.error("Receipt Worker forwarding failed:", error?.message || error);
+        console.error("API Worker forwarding failed:", url.pathname, error?.stack || error?.message || error);
         return Response.json(
-          { success: false, message: "ارتباط با سرویس دریافت رسید برقرار نشد." },
-          { status: 502 }
+          { success: false, message: "ارتباط با سرویس ثبت سفارش برقرار نشد؛ لطفاً دوباره تلاش کنید." },
+          { status: 502, headers: corsHeaders }
         );
       }
     }
