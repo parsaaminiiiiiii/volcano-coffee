@@ -414,98 +414,20 @@ function showPaymentStep(order) {
             uploadForm.append("total", String(order.total));
             uploadForm.append("receipt", compressedFile, compressedFile.name);
 
-            // Send the receipt once. Never automatically repeat a POST whose outcome is uncertain.
-            // The API returns 202 while Telegram delivery is running in the background.
-            let uploadResult;
+            // Send the receipt directly to Telegram. The API responds only after Telegram accepts it.
+            const response = await fetch("/api/receipts", {
+                method: "POST",
+                body: uploadForm
+            });
+            let result;
             try {
-                uploadResult = await new Promise((resolve, reject) => {
-                    const xhr = new XMLHttpRequest();
-                    xhr.open("POST", "/api/receipts", true);
-                    xhr.timeout = 90000;
-                    xhr.onload = () => resolve({
-                        status: xhr.status,
-                        text: xhr.responseText || ""
-                    });
-                    xhr.onerror = () => reject(new Error("ارتباط با سرور قطع شد؛ ابتدا وضعیت رسید بررسی می‌شود."));
-                    xhr.ontimeout = () => reject(new Error("پاسخ سرور دیر رسید؛ ابتدا وضعیت رسید بررسی می‌شود."));
-                    xhr.onabort = () => reject(new Error("ارسال رسید لغو شد."));
-                    xhr.send(uploadForm);
-                });
-            } catch (networkError) {
-                console.warn("Receipt upload response was not received:", networkError);
-                // The server may have accepted the image even if the browser lost the response.
+                result = await response.json();
+            } catch {
+                throw new Error(`پاسخ سرور قابل‌خواندن نیست (HTTP ${response.status}).`);
             }
 
-            if (uploadResult) {
-                let result;
-                try {
-                    result = JSON.parse(uploadResult.text);
-                } catch {
-                    throw new Error(`پاسخ سرور قابل‌خواندن نیست (HTTP ${uploadResult.status}).`);
-                }
-
-                if (uploadResult.status < 200 || uploadResult.status >= 300 || !result.success) {
-                    throw new Error(result.message || `ارسال رسید ناموفق بود (HTTP ${uploadResult.status}).`);
-                }
-
-                if (result.status === "sent") {
-                    // Already confirmed by the API.
-                } else if (result.status !== "processing" && uploadResult.status !== 202) {
-                    throw new Error(result.message || "وضعیت ارسال رسید نامشخص است.");
-                }
-            }
-
-            // Poll D1-backed order status; success is shown only after Telegram confirms delivery.
-            const deadline = Date.now() + 120000;
-            let receiptConfirmed = false;
-            let receiptFailed = false;
-
-            while (Date.now() < deadline) {
-                await new Promise(resolve => setTimeout(resolve, 2000));
-
-                const statusResponse = await fetch(`/api/orders/${encodeURIComponent(order.orderId)}`, {
-                    method: "GET",
-                    cache: "no-store"
-                });
-
-                if (!statusResponse.ok) {
-                    throw new Error(`بررسی وضعیت رسید ناموفق بود (HTTP ${statusResponse.status}).`);
-                }
-
-                const statusData = await statusResponse.json();
-                if (!statusData.success || !statusData.order) {
-                    throw new Error(statusData.message || "وضعیت سفارش قابل دریافت نیست.");
-                }
-
-                const paymentStatus = statusData.order.paymentStatus;
-
-                if (paymentStatus === "receipt_submitted") {
-                    receiptConfirmed = true;
-                    break;
-                }
-
-                if (paymentStatus === "awaiting_receipt") {
-                    receiptFailed = true;
-                    break;
-                }
-
-                if (paymentStatus !== "receipt_processing") {
-                    throw new Error("وضعیت رسید در سرور نامعتبر است: " + paymentStatus);
-                }
-
-                message.textContent = "تصویر دریافت شد؛ در حال ارسال مستقیم به تلگرام...";
-            }
-
-            if (!receiptConfirmed) {
-                if (receiptFailed) {
-                    throw new Error("ارسال رسید به تلگرام ناموفق بود. لطفاً دوباره تلاش کنید.");
-                }
-
-                // Keep the button disabled: a second upload could create a duplicate Telegram message.
-                button.disabled = true;
-                button.textContent = "در حال بررسی وضعیت...";
-                message.textContent = "ارسال هنوز از طرف تلگرام تأیید نشده است. برای جلوگیری از ارسال تکراری، رسید دوباره ارسال نمی‌شود. کمی بعد صفحه را تازه‌سازی و وضعیت سفارش را بررسی کنید.";
-                return;
+            if (!response.ok || !result.success || result.status !== "sent") {
+                throw new Error(result.message || `ارسال رسید ناموفق بود (HTTP ${response.status}).`);
             }
 
             paymentStep.innerHTML = `
