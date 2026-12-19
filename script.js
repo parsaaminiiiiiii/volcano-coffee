@@ -504,8 +504,8 @@ function showPaymentStep(order) {
                 // Keep the button disabled: a second upload could create a duplicate Telegram message.
                 button.disabled = true;
                 button.textContent = "در حال بررسی وضعیت...";
-                message.textContent = "ارسال هنوز از طرف تلگرام تأیید نشده است. برای جلوگیری از ارسال تکراری، این صفحه را باز نگه دارید و کمی بعد دوباره بررسی می‌کنیم.";
-                throw new Error("زمان انتظار برای تأیید تلگرام تمام شد. هنوز رسید را دوباره ارسال نکنید.");
+                message.textContent = "ارسال هنوز از طرف تلگرام تأیید نشده است. برای جلوگیری از ارسال تکراری، رسید دوباره ارسال نمی‌شود. کمی بعد صفحه را تازه‌سازی و وضعیت سفارش را بررسی کنید.";
+                return;
             }
 
             paymentStep.innerHTML = `
