@@ -360,10 +360,8 @@ function showPaymentStep(order) {
         button.textContent = "در حال ارسال رسید...";
         message.textContent = "";
         try {
-            // Compress receipt locally before upload to reduce mobile/network failures.
+            // Aggressively compress receipt locally while keeping it readable.
             const bitmap = await createImageBitmap(file);
-            const maxSide = 1280;
-            let scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
             const canvas = document.createElement("canvas");
             const context = canvas.getContext("2d");
             if (!context) {
@@ -371,31 +369,38 @@ function showPaymentStep(order) {
                 throw new Error("آماده‌سازی تصویر ممکن نشد.");
             }
 
+            let scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
             let compressedBlob = null;
             const compressionSteps = [
-                { quality: 0.68, maxBytes: 400 * 1024 },
-                { quality: 0.58, maxBytes: 300 * 1024 },
-                { quality: 0.48, maxBytes: 220 * 1024 }
+                { quality: 0.55, maxBytes: 180 * 1024 },
+                { quality: 0.45, maxBytes: 130 * 1024 },
+                { quality: 0.38, maxBytes: 100 * 1024 },
+                { quality: 0.32, maxBytes: 80 * 1024 },
+                { quality: 0.28, maxBytes: 60 * 1024 }
             ];
 
-            for (let step = 0; step < compressionSteps.length; step++) {
+            for (const step of compressionSteps) {
                 canvas.width = Math.max(1, Math.round(bitmap.width * scale));
                 canvas.height = Math.max(1, Math.round(bitmap.height * scale));
                 context.clearRect(0, 0, canvas.width, canvas.height);
                 context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
                 compressedBlob = await new Promise(resolve =>
-                    canvas.toBlob(resolve, "image/jpeg", compressionSteps[step].quality)
+                    canvas.toBlob(resolve, "image/jpeg", step.quality)
                 );
                 if (!compressedBlob) {
                     bitmap.close?.();
                     throw new Error("فشرده‌سازی تصویر ناموفق بود.");
                 }
 
-                if (compressedBlob.size <= compressionSteps[step].maxBytes) break;
-                scale *= 0.85;
+                if (compressedBlob.size <= step.maxBytes) break;
+                scale *= 0.82;
             }
             bitmap.close?.();
+
+            if (compressedBlob.size > 100 * 1024) {
+                console.warn("Receipt remains above 100 KB after compression:", compressedBlob.size);
+            }
 
             const uploadForm = new FormData();
             uploadForm.append("orderId", order.orderId);
