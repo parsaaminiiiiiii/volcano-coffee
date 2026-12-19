@@ -388,7 +388,7 @@ function showPaymentStep(order) {
                 try {
                     const uploadResult = await new Promise((resolve, reject) => {
                         const xhr = new XMLHttpRequest();
-                        xhr.open("POST", "https://throbbing-waterfall-4005.volcanocoffee.workers.dev/api/receipts", true);
+                        xhr.open("POST", "/api/receipts", true);
                         xhr.timeout = 90000;
                         xhr.onload = () => resolve({
                             status: xhr.status,
