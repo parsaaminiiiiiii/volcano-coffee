@@ -336,7 +336,7 @@ function showPaymentStep(order) {
             <button type="button" id="copyCardButton" class="add-to-cart-btn">کپی شماره کارت</button>
             <p style="margin:8px 0 0;">به نام: <strong>محمد مهدی محتاج</strong></p>
         </div>
-        <label for="receiptFile" style="display:block;margin:14px 0 6px;">تصویر رسید واریز (JPG، PNG یا WEBP - حداکثر ۵ مگابایت)</label>
+        <label for="receiptFile" style="display:block;margin:14px 0 6px;">تصویر رسید واریز (JPG، PNG یا WEBP - حداکثر ۳۵ مگابایت)</label>
         <input id="receiptFile" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;margin-bottom:12px;">
         <button type="button" id="uploadReceiptButton" class="add-to-cart-btn" style="width:100%;">ارسال رسید پرداخت</button>
         <p id="receiptMessage" role="status" style="margin-top:10px;"></p>
@@ -353,60 +353,20 @@ function showPaymentStep(order) {
         const button = document.getElementById("uploadReceiptButton");
         const file = fileInput.files[0];
         if (!file) { message.textContent = "لطفاً تصویر رسید را انتخاب کنید."; return; }
-        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 35 * 1024 * 1024) {
             message.textContent = "فرمت تصویر یا حجم فایل معتبر نیست."; return;
         }
         button.disabled = true;
         button.textContent = "در حال ارسال رسید...";
         message.textContent = "";
         try {
-            // Aggressively compress receipt locally while keeping it readable.
-            const bitmap = await createImageBitmap(file);
-            const canvas = document.createElement("canvas");
-            const context = canvas.getContext("2d");
-            if (!context) {
-                bitmap.close?.();
-                throw new Error("آماده‌سازی تصویر ممکن نشد.");
-            }
-
-            let scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
-            let compressedBlob = null;
-            const compressionSteps = [
-                { quality: 0.55, maxBytes: 180 * 1024 },
-                { quality: 0.45, maxBytes: 130 * 1024 },
-                { quality: 0.38, maxBytes: 100 * 1024 },
-                { quality: 0.32, maxBytes: 80 * 1024 },
-                { quality: 0.28, maxBytes: 60 * 1024 }
-            ];
-
-            for (const step of compressionSteps) {
-                canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-                canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-                context.clearRect(0, 0, canvas.width, canvas.height);
-                context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-
-                compressedBlob = await new Promise(resolve =>
-                    canvas.toBlob(resolve, "image/jpeg", step.quality)
-                );
-                if (!compressedBlob) {
-                    bitmap.close?.();
-                    throw new Error("فشرده‌سازی تصویر ناموفق بود.");
-                }
-
-                if (compressedBlob.size <= step.maxBytes) break;
-                scale *= 0.82;
-            }
-            bitmap.close?.();
-
-            if (compressedBlob.size > 100 * 1024) {
-                console.warn("Receipt remains above 100 KB after compression:", compressedBlob.size);
-            }
+            // Upload the original receipt without recompressing it.
 
             const uploadForm = new FormData();
             uploadForm.append("orderId", order.orderId);
             uploadForm.append("customerName", order.customerName || "مشتری");
             uploadForm.append("total", String(order.total));
-            uploadForm.append("receipt", compressedBlob, file.name.replace(/\.[^.]+$/, "") + ".jpg");
+            uploadForm.append("receipt", file, file.name);
 
             // Send receipt with XMLHttpRequest and retry transient connection failures.
             // FormData sets its own multipart boundary; do not set Content-Type manually.
