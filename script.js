@@ -460,7 +460,17 @@ function showPaymentStep(order) {
                 throw new Error(`پاسخ سرور قابل‌خواندن نیست (HTTP ${response.status}).`);
             }
 
-            if (!response.ok || !result.success || result.status !== "sent") {
+            const finalMessage = String(result.message || "")
+                .replace(/[.!؟،]/g, "")
+                .replace(/\s+/g, " ")
+                .trim();
+
+            const receiptWasSent =
+                finalMessage === "رسید با موفقیت ارسال شد" ||
+                finalMessage === "رسید با موفقیت به تلگرام ارسال شد" ||
+                result.status === "sent";
+
+            if (!response.ok || !result.success || !receiptWasSent) {
                 throw new Error(result.message || `ارسال رسید ناموفق بود (HTTP ${response.status}).`);
             }
 
