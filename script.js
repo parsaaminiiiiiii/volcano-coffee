@@ -280,7 +280,7 @@ checkoutForm.addEventListener("submit", async event => {
     submitButton.disabled = true;
     submitButton.textContent = "در حال ثبت سفارش...";
     try {
-        const response = await fetch("https://throbbing-waterfall-4005.volcanocoffee.workers.dev/api/orders", {
+        const response = await fetch("/api/orders", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
