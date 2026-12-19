@@ -426,7 +426,7 @@ function showPaymentStep(order) {
                 throw new Error(`پاسخ سرور قابل‌خواندن نیست (HTTP ${response.status}).`);
             }
 
-            if (!response.ok || !result.success || (result.status && result.status !== "sent")) {
+            if (!response.ok || !result.success || result.status !== "sent") {
                 throw new Error(result.message || `ارسال رسید ناموفق بود (HTTP ${response.status}).`);
             }
 
