@@ -379,35 +379,44 @@ function showPaymentStep(order) {
             uploadForm.append("total", String(order.total));
             uploadForm.append("receipt", compressedBlob, file.name.replace(/\.[^.]+$/, "") + ".jpg");
 
-            // Upload directly to the dedicated Cloudflare API Worker.
-            // Retry network-level failures such as ERR_CONNECTION_RESET.
-            let response;
+            // Send receipt with XMLHttpRequest and retry transient connection failures.
+            // FormData sets its own multipart boundary; do not set Content-Type manually.
+            let result;
+            let uploadStatus = 0;
             let lastNetworkError;
             for (let attempt = 1; attempt <= 3; attempt++) {
                 try {
-                    response = await fetch("https://throbbing-waterfall-4005.volcanocoffee.workers.dev/api/receipts", {
-                        method: "POST",
-                        body: uploadForm,
-                        signal: AbortSignal.timeout(90000),
-                        cache: "no-store"
+                    const uploadResult = await new Promise((resolve, reject) => {
+                        const xhr = new XMLHttpRequest();
+                        xhr.open("POST", "https://throbbing-waterfall-4005.volcanocoffee.workers.dev/api/receipts", true);
+                        xhr.timeout = 90000;
+                        xhr.onload = () => resolve({
+                            status: xhr.status,
+                            text: xhr.responseText || ""
+                        });
+                        xhr.onerror = () => reject(new Error("خطای شبکه هنگام اتصال به سرور رسید."));
+                        xhr.ontimeout = () => reject(new Error("مهلت ارسال رسید تمام شد."));
+                        xhr.onabort = () => reject(new Error("ارسال رسید لغو شد."));
+                        xhr.send(uploadForm);
                     });
-                    break;
-                } catch (networkError) {
-                    lastNetworkError = networkError;
-                    if (attempt < 3) {
-                        await new Promise(resolve => setTimeout(resolve, attempt * 1500));
+                    uploadStatus = uploadResult.status;
+                    try {
+                        result = JSON.parse(uploadResult.text);
+                    } catch {
+                        throw new Error(`پاسخ سرور قابل‌خواندن نیست (HTTP ${uploadStatus}).`);
                     }
+                    if (uploadStatus < 200 || uploadStatus >= 300 || !result.success) {
+                        throw new Error(result.message || `ارسال رسید ناموفق بود (HTTP ${uploadStatus}).`);
+                    }
+                    break;
+                } catch (uploadError) {
+                    lastNetworkError = uploadError;
+                    if (attempt === 3) throw uploadError;
+                    await new Promise(resolve => setTimeout(resolve, attempt * 2000));
                 }
             }
-            if (!response) {
-                throw new Error("ارتباط با سرور ارسال رسید برقرار نشد. لطفاً دوباره تلاش کنید. " + (lastNetworkError?.message || ""));
-            }
-            const responseText = await response.text();
-            let result;
-            try { result = JSON.parse(responseText); }
-            catch { throw new Error(`پاسخ Worker رسید قابل‌خواندن نیست (HTTP ${response.status}).`); }
-            if (!response.ok || !result.success) {
-                throw new Error(result.message || `ارسال رسید ناموفق بود (HTTP ${response.status}).`);
+            if (!result || !result.success) {
+                throw new Error(lastNetworkError?.message || "ارسال رسید انجام نشد.");
             }
 
             paymentStep.innerHTML = `
