@@ -369,7 +369,7 @@ function showPaymentStep(order) {
             <button type="button" id="copyCardButton" class="add-to-cart-btn">کپی شماره کارت</button>
             <p style="margin:8px 0 0;">به نام: <strong>محمد مهدی محتاج</strong></p>
         </div>
-        <label for="receiptFile" style="display:block;margin:14px 0 6px;">تصویر رسید واریز (JPG، PNG یا WEBP - حداکثر ۳۵ مگابایت)</label>
+        <label for="receiptFile" style="display:block;margin:14px 0 6px;">تصویر رسید واریز (JPG، PNG یا WEBP؛ حجم فایل ارسالی پس از فشرده‌سازی حداکثر ۱۰ کیلوبایت)</label>
         <input id="receiptFile" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;margin-bottom:12px;">
         <button type="button" id="uploadReceiptButton" class="add-to-cart-btn" style="width:100%;">ارسال رسید پرداخت</button>
         <p id="receiptMessage" role="status" style="margin-top:10px;"></p>
