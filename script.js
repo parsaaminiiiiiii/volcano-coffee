@@ -169,6 +169,39 @@ try {
     }
 } catch { cart = []; }
 
+async function compressReceiptUnder10KB(file) {
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    let scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+    let quality = 0.72;
+
+    for (let attempt = 0; attempt < 24; attempt++) {
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+        if (blob && blob.size <= 10 * 1024) {
+            bitmap.close();
+            return new File([blob], "receipt.jpg", { type: "image/jpeg" });
+        }
+
+        if (quality > 0.18) {
+            quality = Math.max(0.18, quality - 0.09);
+        } else {
+            scale *= 0.78;
+            quality = 0.55;
+        }
+    }
+
+    bitmap.close();
+    throw new Error("رسید با حفظ حداقل کیفیت به کمتر از ۱۰ کیلوبایت نرسید. لطفاً تصویر ساده‌تر یا کم‌جزئیات‌تری انتخاب کنید.");
+}
+
 function formatPrice(price) { return Number(price).toLocaleString("fa-IR"); }
 function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
@@ -360,13 +393,13 @@ function showPaymentStep(order) {
         button.textContent = "در حال ارسال رسید...";
         message.textContent = "";
         try {
-            // Upload the original receipt without recompressing it.
-
+            // Compress the receipt image to a maximum of 10 KB before upload.
+            const compressedReceipt = await compressReceiptUnder10KB(file);
             const uploadForm = new FormData();
             uploadForm.append("orderId", order.orderId);
             uploadForm.append("customerName", order.customerName || "مشتری");
             uploadForm.append("total", String(order.total));
-            uploadForm.append("receipt", file, file.name);
+            uploadForm.append("receipt", compressedReceipt, compressedReceipt.name);
 
             // Send receipt with XMLHttpRequest and retry transient connection failures.
             // FormData sets its own multipart boundary; do not set Content-Type manually.
