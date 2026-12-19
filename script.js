@@ -385,7 +385,7 @@ function showPaymentStep(order) {
             let lastNetworkError;
             for (let attempt = 1; attempt <= 3; attempt++) {
                 try {
-                    response = await fetch(`${RECEIPT_WORKER_URL}/api/receipts`, {
+                    response = await fetch("https://throbbing-waterfall-4005.volcanocoffee.workers.dev/api/receipts", {
                         method: "POST",
                         body: uploadForm,
                         signal: AbortSignal.timeout(90000),
