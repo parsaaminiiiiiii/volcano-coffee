@@ -24,7 +24,7 @@ export default {
         headers.delete("accept-encoding");
         const body = ["GET", "HEAD"].includes(method) ? undefined : await request.arrayBuffer();
 
-        const upstream = await fetch(target, {
+        const upstream = await env.API.fetch(target, {
           method,
           headers,
           body,
